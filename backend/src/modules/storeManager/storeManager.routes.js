@@ -3,14 +3,17 @@
 /**
  * src/modules/storeManager/storeManager.routes.js
  *
- * Store Manager role-protected routes demonstration.
+ * Store Manager role-protected routes.
  * Requires STORE_MANAGER or ADMIN role.
  */
 
 const { Router } = require('express');
 const { authenticate } = require('../../middleware/auth.middleware');
 const { authorize } = require('../../middleware/role.middleware');
+const { validate } = require('../../middleware/validation.middleware');
 const { sendSuccess } = require('../../utils/response');
+const { ordersController } = require('../orders/orders.controller');
+const { updateOrderStatusSchema } = require('../orders/orders.validation');
 
 const router = Router();
 
@@ -23,5 +26,8 @@ router.get('/dashboard', (req, res) => {
     user: req.user,
   }, 'Store manager access granted');
 });
+
+router.get('/orders', ordersController.getStoreOrders);
+router.patch('/orders/:id/status', validate(updateOrderStatusSchema), ordersController.updateOrderStatus);
 
 module.exports = router;

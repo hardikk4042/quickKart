@@ -25,6 +25,7 @@ const deliveryRoutes     = require('./modules/delivery/delivery.routes');
 const categoriesRoutes   = require('./modules/categories/category.routes');
 const productsRoutes     = require('./modules/products/product.routes');
 const inventoryRoutes    = require('./modules/inventory/inventory.routes');
+const ordersRoutes       = require('./modules/orders/orders.routes');
 const reviewsRoutes      = require('./modules/reviews/review.routes');
 
 const app = express();
@@ -63,6 +64,7 @@ app.use('/api/delivery',   deliveryRoutes);
 app.use('/api/categories', categoriesRoutes);
 app.use('/api/products',   productsRoutes);
 app.use('/api/inventory',  inventoryRoutes);
+app.use('/api/orders',     ordersRoutes);
 app.use('/api/reviews',    reviewsRoutes);
 
 // ── 404 for unknown routes ───────────────────────────────────
