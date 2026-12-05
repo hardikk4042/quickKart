@@ -14,13 +14,13 @@ const reviewService = {
 
   /**
    * Submit a new review.
-   * Validates that the user hasn't already reviewed this product.
+   * Validates that the user hasn't already reviewed this product for this order.
    */
   async createReview({ productId, userId, userName, userAvatar, orderId, rating, deliveryRating, title, body }) {
-    // Check if user already reviewed this product
-    const existing = await reviewRepository.findByUserAndProduct(userId, productId);
+    // Check if user already reviewed this product for this specific order
+    const existing = await reviewRepository.findByUserProductOrder(userId, productId, orderId);
     if (existing) {
-      throw AppError.conflict('You have already reviewed this product');
+      throw AppError.conflict('You have already reviewed this item for this order');
     }
 
     const review = await reviewRepository.create({

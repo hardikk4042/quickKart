@@ -38,6 +38,13 @@ const reviewRepository = {
   },
 
   /**
+   * Check if a user has already reviewed a specific product within a specific order.
+   */
+  async findByUserProductOrder(userId, productId, orderId) {
+    return Review.findOne({ userId, productId, orderId }).lean();
+  },
+
+  /**
    * Check if a user has already reviewed a specific product.
    */
   async findByUserAndProduct(userId, productId) {

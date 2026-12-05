@@ -29,10 +29,10 @@ const reviewController = {
           const prisma = require('../../config/database');
           const user = await prisma.user.findUnique({
             where: { id: userId },
-            select: { firstName: true, lastName: true, avatarUrl: true },
+            select: { name: true, avatarUrl: true },
           });
           if (user) {
-            userName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'QuickKart Customer';
+            userName = user.name || 'QuickKart Customer';
             userAvatar = user.avatarUrl || null;
           }
         } catch {
