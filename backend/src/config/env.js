@@ -35,6 +35,15 @@ const env = {
   // GOOGLE_MAPS_API_KEY removed — not needed
 
   CORS_ORIGIN: optional('CORS_ORIGIN', 'http://localhost:5173'),
+
+  // Email OTP & Nodemailer SMTP configuration
+  OTP_DIGEST_KEY: optional('OTP_DIGEST_KEY'),
+  SMTP_HOST: optional('SMTP_HOST'),
+  SMTP_PORT: parseInt(optional('SMTP_PORT', '587'), 10),
+  SMTP_SECURE: optional('SMTP_SECURE', 'false') === 'true',
+  SMTP_USER: optional('SMTP_USER'),
+  SMTP_PASS: optional('SMTP_PASS'),
+  SMTP_FROM: optional('SMTP_FROM', 'QuickKart <no-reply@quickkart.local>'),
 };
 
 module.exports = env;
