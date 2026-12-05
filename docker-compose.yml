@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: quickkart-postgres
+    environment:
+      POSTGRES_DB: quickkart
+      POSTGRES_USER: quickkart
+      POSTGRES_PASSWORD: quickkart_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - quickkart_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quickkart -d quickkart"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mongo:
+    image: mongo:7
+    container_name: quickkart-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - quickkart_mongo_data:/data/db
+
+volumes:
+  quickkart_postgres_data:
+  quickkart_mongo_data:
