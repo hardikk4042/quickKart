@@ -83,68 +83,129 @@ const setProductStatusSchema = z.object({
   isActive: z.boolean({ required_error: 'isActive is required' }),
 });
 
+// ── Shared query helpers ──────────────────────────────────────
+const optionalTrimmedString = z
+  .string()
+  .max(200, 'Search query must be at most 200 characters')
+  .optional()
+  .transform((v) => {
+    if (typeof v !== 'string') return undefined;
+    const trimmed = v.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  });
+
+const optionalPaiseAmount = (label) =>
+  z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      if (v === undefined) return undefined;
+      const trimmed = v.trim();
+      if (trimmed === '') return undefined;
+      if (!/^-?\d+$/.test(trimmed)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${label} must be a valid whole number in paise`,
+        });
+        return z.NEVER;
+      }
+      const num = Number(trimmed);
+      if (!Number.isSafeInteger(num) || num < 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${label} cannot be negative`,
+        });
+        return z.NEVER;
+      }
+      return num;
+    });
+
+const positiveIntQuery = (label, defaultValue, min, max) =>
+  z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      if (v === undefined || v.trim() === '') return defaultValue;
+      const trimmed = v.trim();
+      if (!/^\d+$/.test(trimmed)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${label} must be a positive integer`,
+        });
+        return z.NEVER;
+      }
+      const num = Number(trimmed);
+      if (num < min || num > max) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${label} must be between ${min} and ${max}`,
+        });
+        return z.NEVER;
+      }
+      return num;
+    });
+
+const SORT_VALUES = ['relevance', 'newest', 'price_asc', 'price_desc', 'rating', 'discount', 'popular'];
+
+function validatePriceRange(data, ctx) {
+  if (data.minPrice !== undefined && data.maxPrice !== undefined && data.minPrice > data.maxPrice) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['minPrice'],
+      message: 'Minimum price cannot be greater than maximum price',
+    });
+  }
+}
+
 // ── List / search query params ────────────────────────────────
-const listProductsQuerySchema = z.object({
-  page: z
-    .string()
-    .optional()
-    .transform((v) => (v ? parseInt(v, 10) : 1))
-    .refine((v) => v > 0, 'page must be a positive integer'),
+const listProductsQuerySchema = z
+  .object({
+    q: optionalTrimmedString,
+    page: positiveIntQuery('page', 1, 1, 10000),
+    limit: positiveIntQuery('limit', 20, 1, 500),
+    categoryId: z.string().cuid().optional(),
+    categorySlug: z
+      .string()
+      .optional()
+      .transform((v) => (v && v.trim() ? v.trim() : undefined)),
+    brandId: z.string().cuid().optional(),
+    isActive: z
+      .string()
+      .optional()
+      .transform((v) => {
+        if (v === 'true') return true;
+        if (v === 'false') return false;
+        return undefined;
+      }),
+    isFeatured: z
+      .string()
+      .optional()
+      .transform((v) => {
+        if (v === 'true') return true;
+        if (v === 'false') return false;
+        return undefined;
+      }),
+    sort: z.enum(SORT_VALUES).optional(),
+    minPrice: optionalPaiseAmount('minPrice'),
+    maxPrice: optionalPaiseAmount('maxPrice'),
+  })
+  .superRefine(validatePriceRange);
 
-  limit: z
-    .string()
-    .optional()
-    .transform((v) => (v ? parseInt(v, 10) : 20))
-    .refine((v) => v >= 1 && v <= 500, 'limit must be between 1 and 500'),
-
-  categoryId: z.string().cuid().optional(),
-  categorySlug: z.string().optional(),
-  brandId: z.string().cuid().optional(),
-  isActive: z
-    .string()
-    .optional()
-    .transform((v) => {
-      if (v === 'true') return true;
-      if (v === 'false') return false;
-      return undefined;
-    }),
-  isFeatured: z
-    .string()
-    .optional()
-    .transform((v) => {
-      if (v === 'true') return true;
-      if (v === 'false') return false;
-      return undefined;
-    }),
-  sort: z
-    .enum(['newest', 'price_asc', 'price_desc', 'rating', 'discount', 'popular'])
-    .optional(),
-  minPrice: z
-    .string()
-    .optional()
-    .transform((v) => (v ? parseInt(v, 10) : undefined)),
-  maxPrice: z
-    .string()
-    .optional()
-    .transform((v) => (v ? parseInt(v, 10) : undefined)),
-});
-
-const searchQuerySchema = z.object({
-  q: z.string().min(1, 'Search query is required').max(200),
-  page: z
-    .string()
-    .optional()
-    .transform((v) => (v ? parseInt(v, 10) : 1))
-    .refine((v) => v > 0, 'page must be a positive integer'),
-  limit: z
-    .string()
-    .optional()
-    .transform((v) => (v ? parseInt(v, 10) : 20))
-    .refine((v) => v >= 1 && v <= 100, 'limit must be between 1 and 100'),
-  sort: z
-    .enum(['relevance', 'price_asc', 'price_desc', 'rating', 'discount'])
-    .optional(),
-});
+const searchQuerySchema = z
+  .object({
+    q: optionalTrimmedString,
+    page: positiveIntQuery('page', 1, 1, 10000),
+    limit: positiveIntQuery('limit', 20, 1, 100),
+    categoryId: z.string().cuid().optional(),
+    categorySlug: z
+      .string()
+      .optional()
+      .transform((v) => (v && v.trim() ? v.trim() : undefined)),
+    sort: z.enum(SORT_VALUES).optional(),
+    minPrice: optionalPaiseAmount('minPrice'),
+    maxPrice: optionalPaiseAmount('maxPrice'),
+  })
+  .superRefine(validatePriceRange);
 
 module.exports = {
   createProductSchema,
