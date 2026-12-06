@@ -118,6 +118,7 @@ model User {
 
   // Refresh tokens stored separately for multi-device
   refreshTokens  RefreshToken[]
+  otpChallenges  EmailOtpChallenge[]
 
   // Customer-specific relations
   addresses      Address[]
@@ -154,6 +155,24 @@ model RefreshToken {
   @@index([userId])
   @@index([token])
   @@map("refresh_tokens")
+}
+
+model EmailOtpChallenge {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose      String    @default("LOGIN") // "LOGIN" | "REGISTER"
+  codeDigest   String
+  expiresAt    DateTime
+  attempts     Int       @default(0)
+  maxAttempts  Int       @default(5)
+  usedAt       DateTime?
+  lastSentAt   DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("email_otp_challenges")
 }
 
 // ────────────────────────────────────────────────────────────
