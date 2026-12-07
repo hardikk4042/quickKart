@@ -32,6 +32,7 @@ const productSelect = {
   tags: true,
   inventory: {
     select: {
+      storeId: true,
       quantityOnHand: true,
       quantityReserved: true,
       lowStockThreshold: true,
@@ -50,14 +51,67 @@ const productSelect = {
  */
 function buildOrderBy(sort) {
   switch (sort) {
-    case 'price_asc':    return [{ price: 'asc' }];
-    case 'price_desc':   return [{ price: 'desc' }];
-    case 'rating':       return [{ avgRating: 'desc' }];
-    case 'discount':     return [{ discountPct: 'desc' }];
-    case 'popular':      return [{ reviewCount: 'desc' }];
+    case 'price_asc':    return [{ price: 'asc' }, { id: 'asc' }];
+    case 'price_desc':   return [{ price: 'desc' }, { id: 'asc' }];
+    case 'rating':       return [{ avgRating: 'desc' }, { id: 'asc' }];
+    case 'discount':     return [{ discountPct: 'desc' }, { id: 'asc' }];
+    case 'popular':      return [{ reviewCount: 'desc' }, { id: 'asc' }];
+    case 'relevance':    return [{ reviewCount: 'desc' }, { avgRating: 'desc' }, { id: 'asc' }];
     case 'newest':
-    default:             return [{ createdAt: 'desc' }];
+    default:             return [{ createdAt: 'desc' }, { id: 'asc' }];
   }
+}
+
+/**
+ * Shared Prisma WHERE builder for product listing and search.
+ * Applies active status, category, price bounds (paise), and text query before pagination.
+ */
+function buildProductWhere({
+  q,
+  isActive,
+  categoryId,
+  categorySlug,
+  brandId,
+  isFeatured,
+  minPrice,
+  maxPrice,
+} = {}) {
+  const where = {};
+
+  if (isActive !== undefined) where.isActive = isActive;
+  if (isFeatured !== undefined) where.isFeatured = isFeatured;
+  if (brandId) where.brandId = brandId;
+
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    where.price = {};
+    if (minPrice !== undefined) where.price.gte = minPrice;
+    if (maxPrice !== undefined) where.price.lte = maxPrice;
+  }
+
+  // Category filter — by ID or by slug (including subcategories)
+  if (categoryId) {
+    where.categoryId = categoryId;
+  } else if (categorySlug) {
+    where.category = {
+      OR: [
+        { slug: categorySlug },
+        { parent: { slug: categorySlug } },
+      ],
+    };
+  }
+
+  const trimmedQuery = typeof q === 'string' ? q.trim() : '';
+  if (trimmedQuery) {
+    const searchMode = 'insensitive';
+    where.OR = [
+      { name: { contains: trimmedQuery, mode: searchMode } },
+      { description: { contains: trimmedQuery, mode: searchMode } },
+      { tags: { has: trimmedQuery.toLowerCase() } },
+      { brand: { name: { contains: trimmedQuery, mode: searchMode } } },
+    ];
+  }
+
+  return where;
 }
 
 const productRepository = {
@@ -66,6 +120,7 @@ const productRepository = {
    * @returns {{ products, total }}
    */
   async findMany({
+    q,
     isActive,
     categoryId,
     categorySlug,
@@ -77,23 +132,16 @@ const productRepository = {
     page = 1,
     limit = 20,
   } = {}) {
-    const where = {};
-
-    if (isActive !== undefined) where.isActive = isActive;
-    if (isFeatured !== undefined) where.isFeatured = isFeatured;
-    if (brandId) where.brandId = brandId;
-    if (minPrice !== undefined || maxPrice !== undefined) {
-      where.price = {};
-      if (minPrice !== undefined) where.price.gte = minPrice;
-      if (maxPrice !== undefined) where.price.lte = maxPrice;
-    }
-
-    // Category filter — by ID or by slug
-    if (categoryId) {
-      where.categoryId = categoryId;
-    } else if (categorySlug) {
-      where.category = { slug: categorySlug };
-    }
+    const where = buildProductWhere({
+      q,
+      isActive,
+      categoryId,
+      categorySlug,
+      brandId,
+      isFeatured,
+      minPrice,
+      maxPrice,
+    });
 
     const skip = (page - 1) * limit;
     const orderBy = buildOrderBy(sort);
@@ -131,27 +179,23 @@ const productRepository = {
   },
 
   /**
-   * Full-text search on name, description, tags.
-   * Uses Prisma contains (case-insensitive) for DB-level search.
+   * Full-text search on name, description, tags, and brand with optional filters.
+   * Uses Prisma contains (case-insensitive) for DB-level search before pagination.
    */
-  async search({ q, isActive, sort, page = 1, limit = 20 }) {
-    const searchMode = 'insensitive';
-    const where = {
-      OR: [
-        { name: { contains: q, mode: searchMode } },
-        { description: { contains: q, mode: searchMode } },
-        { tags: { has: q.toLowerCase() } },
-        // Brand name search via relation filter
-        { brand: { name: { contains: q, mode: searchMode } } },
-      ],
-    };
-
-    if (isActive !== undefined) where.isActive = isActive;
+  async search({ q, isActive, categoryId, categorySlug, minPrice, maxPrice, sort, page = 1, limit = 20 }) {
+    const where = buildProductWhere({
+      q,
+      isActive,
+      categoryId,
+      categorySlug,
+      minPrice,
+      maxPrice,
+    });
 
     const skip = (page - 1) * limit;
-    const orderBy = sort && sort !== 'relevance' ? buildOrderBy(sort) : [{ reviewCount: 'desc' }, { avgRating: 'desc' }];
+    const orderBy = buildOrderBy(sort || 'relevance');
 
-    const [products, total] = await prisma.$transaction([
+    const [products, total] = await Promise.all([
       prisma.product.findMany({
         where,
         select: productSelect,
