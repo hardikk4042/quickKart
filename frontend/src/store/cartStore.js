@@ -40,6 +40,24 @@ const useCartStore = create(
         set({ items: get().items.map(i => i.id === productId ? { ...i, quantity } : i) });
       },
 
+      syncProduct: (product) => {
+        set({
+          items: get().items.map((i) =>
+            i.id === product.id
+              ? {
+                  ...i,
+                  name: product.name ?? i.name,
+                  price: product.price ?? i.price,
+                  image: product.image ?? i.image,
+                  inStock: product.inStock ?? i.inStock,
+                  availableStock: product.availableStock ?? i.availableStock,
+                  storeId: product.storeId ?? i.storeId,
+                }
+              : i
+          ),
+        });
+      },
+
       clearCart: () => set({ items: [], coupon: null, couponDiscount: 0, isFreeDelivery: false }),
 
       applyCoupon: (coupon, discountAmount, isFreeDelivery) =>

@@ -22,7 +22,7 @@ export default function OrderConfirmation() {
     document.title = 'Order Confirmed — QuickKart';
     fireConfetti();
     orderAPI.getOrder(id).then(setOrder).catch(() => navigate('/orders'));
-  }, [id]);
+  }, [id, navigate]);
 
   if (!order) return (
     <div className="flex items-center justify-center min-h-[60vh]">
@@ -38,9 +38,9 @@ export default function OrderConfirmation() {
       </div>
 
       <h1 className="text-3xl font-extrabold text-dark-900 mb-2">Order Confirmed! 🎉</h1>
-      <p className="text-dark-500 mb-2">Your order has been placed successfully.</p>
+      <p className="text-dark-500 mb-2">Your Cash on Delivery order has been placed successfully.</p>
       <div className="inline-block bg-dark-100 text-dark-600 font-mono font-bold text-sm px-4 py-2 rounded-xl mb-8">
-        #{order.id}
+        #{order.orderNumber}
       </div>
 
       {/* Delivery time */}
@@ -54,7 +54,7 @@ export default function OrderConfirmation() {
         </div>
         <div className="flex items-center justify-center gap-2 text-xs text-green-600">
           <MapPin size={14} />
-          <span>{order.address?.label} · {order.address?.line?.split(',')[0]}</span>
+          <span>{order.address?.label} · {order.address?.line}</span>
         </div>
       </div>
 
@@ -64,11 +64,11 @@ export default function OrderConfirmation() {
           <Package size={16} /> {order.items?.length} Items ordered
         </p>
         <div className="space-y-2">
-          {order.items?.slice(0, 3).map(item => (
+          {order.items?.slice(0, 3).map((item) => (
             <div key={item.id} className="flex items-center gap-3">
               <img src={item.image} alt="" className="w-10 h-10 rounded-lg object-cover" />
-              <p className="text-sm text-dark-700 flex-1 truncate">{item.name}</p>
-              <span className="text-sm font-bold">₹{item.price * item.quantity}</span>
+              <p className="text-sm text-dark-700 flex-1 truncate">{item.name} ×{item.quantity}</p>
+              <span className="text-sm font-bold">₹{item.totalPrice ?? item.price * item.quantity}</span>
             </div>
           ))}
           {order.items?.length > 3 && (
@@ -76,7 +76,7 @@ export default function OrderConfirmation() {
           )}
         </div>
         <div className="flex justify-between font-bold text-dark-900 text-sm border-t border-dark-100 pt-3 mt-3">
-          <span>Total paid</span>
+          <span>{order.payment?.label || 'Payable on delivery'}</span>
           <span>₹{order.pricing?.total}</span>
         </div>
       </div>
@@ -86,7 +86,7 @@ export default function OrderConfirmation() {
         <Link to={`/track/${order.id}`} className="btn-primary py-3.5 text-base flex items-center justify-center gap-2">
           Track Your Order <ArrowRight size={18} />
         </Link>
-        <Link to="/" className="btn-secondary py-3 text-center">Continue Shopping</Link>
+        <Link to="/orders" className="btn-secondary py-3 text-center">View My Orders</Link>
       </div>
     </div>
   );
