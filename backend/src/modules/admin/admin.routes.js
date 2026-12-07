@@ -10,7 +10,10 @@
 const { Router } = require('express');
 const { authenticate } = require('../../middleware/auth.middleware');
 const { authorize } = require('../../middleware/role.middleware');
+const { validate } = require('../../middleware/validation.middleware');
 const { sendSuccess } = require('../../utils/response');
+const { ordersController } = require('../orders/orders.controller');
+const { updateOrderStatusSchema } = require('../orders/orders.validation');
 
 const router = Router();
 
@@ -23,5 +26,8 @@ router.get('/dashboard', (req, res) => {
     user: req.user,
   }, 'Admin access granted');
 });
+
+router.get('/orders', ordersController.getAllOrdersAdmin);
+router.patch('/orders/:id/status', validate(updateOrderStatusSchema), ordersController.updateOrderStatus);
 
 module.exports = router;
