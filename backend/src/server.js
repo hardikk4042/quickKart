@@ -11,14 +11,18 @@ const app    = require('./app');
 const env    = require('./config/env');
 const prisma = require('./config/database');
 const logger = require('./utils/logger');
+const { connectMongoDB } = require('./config/mongodb');
 
 const PORT = env.PORT;
 
 async function start() {
   try {
-    // Verify database connectivity before accepting traffic
+    // Verify PostgreSQL connectivity
     await prisma.$connect();
     logger.info('Database connected');
+
+    // Connect MongoDB for Reviews module (non-fatal if unavailable)
+    await connectMongoDB();
 
     const server = app.listen(PORT, () => {
       logger.info(`QuickKart backend running`, {
