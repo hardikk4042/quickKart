@@ -46,6 +46,7 @@ import AdminPlaceholder from '@/admin/AdminPlaceholder';
 // Store Manager
 import StoreLayout    from '@/storeManager/StoreLayout';
 import StoreDashboard from '@/storeManager/StoreDashboard';
+import StoreOrders    from '@/storeManager/StoreOrders';
 import StoreProducts  from '@/storeManager/StoreProducts';
 import StoreInventory from '@/storeManager/StoreInventory';
 
@@ -121,7 +122,7 @@ function AppRoutes() {
       {/* ── Store Manager Routes ────────────────────── */}
       <Route path="/store" element={<ProtectedRoute requiredRole="store_manager"><StoreLayout /></ProtectedRoute>}>
         <Route index element={<StoreDashboard />} />
-        <Route path="orders"    element={<AdminPlaceholder title="Store Orders"    icon="📋" />} />
+        <Route path="orders"    element={<StoreOrders />} />
         <Route path="products"  element={<StoreProducts />} />
         <Route path="inventory" element={<StoreInventory />} />
       </Route>

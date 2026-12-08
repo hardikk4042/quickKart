@@ -124,17 +124,17 @@ export default function Navbar() {
                           <p className="font-semibold text-dark-900 text-sm">{user?.name}</p>
                           <p className="text-xs text-dark-400">{user?.email}</p>
                         </div>
-                        {user?.role === 'admin' && (
+                        {user?.role?.toUpperCase() === 'ADMIN' && (
                           <Link to="/admin" className="flex items-center gap-3 px-4 py-2.5 hover:bg-dark-50 text-sm font-medium transition-colors" onClick={() => setUserMenuOpen(false)}>
                             <Settings size={16} className="text-dark-500" /> Admin Panel
                           </Link>
                         )}
-                        {user?.role === 'store_manager' && (
+                        {user?.role?.toUpperCase() === 'STORE_MANAGER' && (
                           <Link to="/store" className="flex items-center gap-3 px-4 py-2.5 hover:bg-dark-50 text-sm font-medium transition-colors" onClick={() => setUserMenuOpen(false)}>
                             <Package size={16} className="text-dark-500" /> Store Panel
                           </Link>
                         )}
-                        {user?.role === 'delivery_partner' && (
+                        {user?.role?.toUpperCase() === 'DELIVERY_PARTNER' && (
                           <Link to="/delivery" className="flex items-center gap-3 px-4 py-2.5 hover:bg-dark-50 text-sm font-medium transition-colors" onClick={() => setUserMenuOpen(false)}>
                             <Package size={16} className="text-dark-500" /> Delivery Panel
                           </Link>

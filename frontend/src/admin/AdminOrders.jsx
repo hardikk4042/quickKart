@@ -3,29 +3,6 @@ import { useEffect, useState, useCallback } from 'react';
 import { Eye, Search, RefreshCw, X } from 'lucide-react';
 import { orderAPI } from '@services/order.api';
 import { formatDate, formatTime, statusLabel, statusColor } from '@utils/format';
-import toast from 'react-hot-toast';
-
-const NEXT_TRANSITIONS = {
-  CREATED:          ['CONFIRMED', 'CANCELLED'],
-  PAYMENT_PENDING:  ['CONFIRMED', 'CANCELLED'],
-  CONFIRMED:        ['PACKING', 'CANCELLED'],
-  PACKING:          ['READY_FOR_PICKUP', 'CANCELLED'],
-  READY_FOR_PICKUP: ['OUT_FOR_DELIVERY', 'CANCELLED'],
-  OUT_FOR_DELIVERY: ['DELIVERED'],
-  DELIVERED:        [],
-  CANCELLED:        [],
-  PAYMENT_FAILED:   [],
-  REFUNDED:         [],
-};
-
-const ACTION_LABELS = {
-  CONFIRMED:        'Confirm',
-  PACKING:          'Mark Packing',
-  READY_FOR_PICKUP: 'Ready for Pickup',
-  OUT_FOR_DELIVERY: 'Out for Delivery',
-  DELIVERED:        'Mark Delivered',
-  CANCELLED:        'Cancel',
-};
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState([]);
@@ -33,7 +10,6 @@ export default function AdminOrders() {
   const [error, setError] = useState(null);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [updatingId, setUpdatingId] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   const loadOrders = useCallback(async () => {
@@ -57,24 +33,15 @@ export default function AdminOrders() {
     loadOrders();
   }, [loadOrders]);
 
-  const handleStatusChange = async (order, nextStatus) => {
-    setUpdatingId(order.id);
-    try {
-      const updated = await orderAPI.updateOrderStatus(order.id, { status: nextStatus });
-      setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
-      if (selectedOrder?.id === updated.id) setSelectedOrder(updated);
-      toast.success(`Order #${updated.orderNumber} updated to ${statusLabel(updated.status)}`);
-    } catch (err) {
-      toast.error(err.message || 'Failed to update status');
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-extrabold text-dark-900">Orders</h1>
+        <div>
+          <h1 className="text-2xl font-extrabold text-dark-900">All Orders</h1>
+          <p className="text-xs text-dark-400 mt-0.5">
+            Store managers update fulfillment statuses from their store portal (<span className="font-mono">/store/orders</span>).
+          </p>
+        </div>
         <button
           type="button"
           onClick={loadOrders}
@@ -118,7 +85,7 @@ export default function AdminOrders() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-dark-100 bg-dark-50">
-                  {['Order #', 'Customer', 'Items', 'Amount', 'Status', 'Date', 'Update Status', 'Details'].map((h) => (
+                  {['Order #', 'Store', 'Customer', 'Items', 'Amount', 'Status', 'Date', 'Details'].map((h) => (
                     <th
                       key={h}
                       className="text-left px-4 py-3.5 text-xs font-semibold text-dark-500 uppercase tracking-wide whitespace-nowrap"
@@ -142,77 +109,52 @@ export default function AdminOrders() {
                     </td>
                   </tr>
                 ) : (
-                  orders.map((o) => {
-                    const nextOptions = NEXT_TRANSITIONS[o.status] || [];
-                    const isUpdating = updatingId === o.id;
-
-                    return (
-                      <tr key={o.id} className="border-b border-dark-50 last:border-0 hover:bg-dark-50 transition-colors">
-                        <td className="px-4 py-4">
-                          <span className="font-mono font-bold text-dark-900">#{o.orderNumber}</span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <p className="font-medium text-dark-800 text-xs">{o.customer?.name || 'Customer'}</p>
-                          <p className="text-[11px] text-dark-400">{o.customer?.email}</p>
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-2">
-                            <div className="flex -space-x-1">
-                              {o.items?.slice(0, 2).map((i) => (
-                                <img key={i.id} src={i.image} alt="" className="w-8 h-8 rounded-lg object-cover border-2 border-white" />
-                              ))}
-                            </div>
-                            <span className="text-dark-500 text-xs">{o.items?.length} item(s)</span>
+                  orders.map((o) => (
+                    <tr key={o.id} className="border-b border-dark-50 last:border-0 hover:bg-dark-50 transition-colors">
+                      <td className="px-4 py-4">
+                        <span className="font-mono font-bold text-dark-900">#{o.orderNumber}</span>
+                      </td>
+                      <td className="px-4 py-4 text-xs font-medium text-dark-700">
+                        {o.store?.name || '—'}
+                      </td>
+                      <td className="px-4 py-4">
+                        <p className="font-medium text-dark-800 text-xs">{o.customer?.name || 'Customer'}</p>
+                        <p className="text-[11px] text-dark-400">{o.customer?.email}</p>
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-2">
+                          <div className="flex -space-x-1">
+                            {o.items?.slice(0, 2).map((i) => (
+                              <img key={i.id} src={i.image} alt="" className="w-8 h-8 rounded-lg object-cover border-2 border-white" />
+                            ))}
                           </div>
-                        </td>
-                        <td className="px-4 py-4 font-bold text-dark-900">
-                          ₹{o.pricing?.total}
-                          <p className="text-[10px] font-normal text-dark-400">{o.payment?.method}</p>
-                        </td>
-                        <td className="px-4 py-4">
-                          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${statusColor(o.status)}`}>
-                            {statusLabel(o.status)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 text-dark-500 text-xs whitespace-nowrap">
-                          {formatDate(o.createdAt)}
-                        </td>
-                        <td className="px-4 py-4">
-                          {nextOptions.length === 0 ? (
-                            <span className="text-xs text-dark-400">Terminal state</span>
-                          ) : (
-                            <div className="flex flex-wrap gap-1.5">
-                              {nextOptions.map((nextStatus) => (
-                                <button
-                                  key={nextStatus}
-                                  type="button"
-                                  disabled={isUpdating}
-                                  onClick={() => handleStatusChange(o, nextStatus)}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 whitespace-nowrap ${
-                                    nextStatus === 'CANCELLED'
-                                      ? 'bg-red-50 text-red-600 hover:bg-red-100'
-                                      : 'bg-brand-500 text-dark-900 hover:bg-brand-600'
-                                  }`}
-                                >
-                                  {isUpdating ? '...' : ACTION_LABELS[nextStatus] || nextStatus}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-4 py-4">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedOrder(o)}
-                            className="p-1.5 hover:bg-blue-50 text-blue-500 rounded-lg transition-colors"
-                            aria-label={`View details for ${o.orderNumber}`}
-                          >
-                            <Eye size={15} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
+                          <span className="text-dark-500 text-xs">{o.items?.length} item(s)</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4 font-bold text-dark-900">
+                        ₹{o.pricing?.total}
+                        <p className="text-[10px] font-normal text-dark-400">{o.payment?.method}</p>
+                      </td>
+                      <td className="px-4 py-4">
+                        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${statusColor(o.status)}`}>
+                          {statusLabel(o.status)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 text-dark-500 text-xs whitespace-nowrap">
+                        {formatDate(o.createdAt)}
+                      </td>
+                      <td className="px-4 py-4">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOrder(o)}
+                          className="p-1.5 hover:bg-blue-50 text-blue-500 rounded-lg transition-colors"
+                          aria-label={`View details for ${o.orderNumber}`}
+                        >
+                          <Eye size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
                 )}
               </tbody>
             </table>
@@ -238,6 +180,7 @@ export default function AdminOrders() {
             </div>
 
             <div className="text-sm space-y-1">
+              <p><span className="font-semibold">Store:</span> {selectedOrder.store?.name || '—'}</p>
               <p><span className="font-semibold">Customer:</span> {selectedOrder.customer?.name} ({selectedOrder.customer?.email})</p>
               <p><span className="font-semibold">Address:</span> {selectedOrder.address?.label} — {selectedOrder.address?.line}</p>
               <p><span className="font-semibold">Payment:</span> {selectedOrder.payment?.label}</p>
