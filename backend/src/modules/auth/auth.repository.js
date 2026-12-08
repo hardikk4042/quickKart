@@ -3,11 +3,8 @@
 /**
  * src/modules/auth/auth.repository.js
  *
- * Data access layer for auth operations.
+ * Data access layer for auth and email OTP challenge operations.
  * All database queries are here. Services never call Prisma directly.
- *
- * Safe fields constant defines what is safe to return from User.
- * passwordHash is NEVER included in any public-facing query result.
  */
 
 const prisma = require('../../config/database');
@@ -28,26 +25,16 @@ const SAFE_USER_SELECT = {
 };
 
 const authRepository = {
-  /**
-   * Find a user by email, including passwordHash for verification.
-   * Only used during login — the hash is never forwarded to clients.
-   * @param {string} email
-   */
   async findByEmailWithHash(email) {
     return prisma.user.findUnique({
       where: { email },
       select: {
         ...SAFE_USER_SELECT,
-        passwordHash: true, // needed for bcrypt comparison
+        passwordHash: true,
       },
     });
   },
 
-  /**
-   * Find a user by ID, excluding passwordHash.
-   * Safe for public/client use.
-   * @param {string} id
-   */
   async findById(id) {
     return prisma.user.findUnique({
       where: { id },
@@ -55,21 +42,11 @@ const authRepository = {
     });
   },
 
-  /**
-   * Check whether an email address already exists.
-   * @param {string} email
-   * @returns {boolean}
-   */
   async emailExists(email) {
     const count = await prisma.user.count({ where: { email } });
     return count > 0;
   },
 
-  /**
-   * Create a new user.
-   * Role is always set to CUSTOMER — never trust client input for role.
-   * @param {{ name: string, email: string, passwordHash: string, phone?: string }} data
-   */
   async createUser({ name, email, passwordHash, phone }) {
     return prisma.user.create({
       data: {
@@ -77,9 +54,91 @@ const authRepository = {
         email,
         passwordHash,
         phone: phone ?? null,
-        role: 'CUSTOMER', // hardcoded — clients cannot assign privileged roles
+        role: 'CUSTOMER',
+        isEmailVerified: false,
       },
       select: SAFE_USER_SELECT,
+    });
+  },
+
+  async markEmailVerified(userId) {
+    return prisma.user.update({
+      where: { id: userId },
+      data: { isEmailVerified: true },
+      select: SAFE_USER_SELECT,
+    });
+  },
+
+  // ── Email OTP Challenge Queries ──────────────────────────────
+
+  async invalidateActiveOtpChallenges(userId, purpose) {
+    return prisma.emailOtpChallenge.updateMany({
+      where: {
+        userId,
+        purpose,
+        usedAt: null,
+      },
+      data: { usedAt: new Date() },
+    });
+  },
+
+  async createOtpChallenge({ id, userId, purpose, codeDigest, expiresAt, maxAttempts = 5, lastSentAt }) {
+    return prisma.emailOtpChallenge.create({
+      data: {
+        id,
+        userId,
+        purpose,
+        codeDigest,
+        expiresAt,
+        maxAttempts,
+        lastSentAt: lastSentAt || new Date(),
+      },
+    });
+  },
+
+  async findOtpChallengeById(challengeId) {
+    return prisma.emailOtpChallenge.findUnique({
+      where: { id: challengeId },
+      include: {
+        user: { select: SAFE_USER_SELECT },
+      },
+    });
+  },
+
+  async incrementOtpAttempts(challengeId, maxAttempts) {
+    const result = await prisma.emailOtpChallenge.updateMany({
+      where: {
+        id: challengeId,
+        usedAt: null,
+        attempts: { lt: maxAttempts },
+      },
+      data: {
+        attempts: { increment: 1 },
+      },
+    });
+    return result.count;
+  },
+
+  async consumeOtpChallenge(challengeId, maxAttempts) {
+    const now = new Date();
+    const result = await prisma.emailOtpChallenge.updateMany({
+      where: {
+        id: challengeId,
+        usedAt: null,
+        expiresAt: { gt: now },
+        attempts: { lt: maxAttempts },
+      },
+      data: {
+        usedAt: now,
+      },
+    });
+    return result.count;
+  },
+
+  async markOtpChallengeUsed(challengeId) {
+    return prisma.emailOtpChallenge.updateMany({
+      where: { id: challengeId, usedAt: null },
+      data: { usedAt: new Date() },
     });
   },
 };

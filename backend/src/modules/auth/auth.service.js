@@ -3,31 +3,23 @@
 /**
  * src/modules/auth/auth.service.js
  *
- * Business logic for authentication.
- * Coordinates hashing, JWT generation, and repository calls.
- * Does NOT handle HTTP concerns (status codes, request/response).
- *
- * Security rules enforced here:
- *  - Passwords are hashed with bcrypt before persistence
- *  - Passwords and hashes are never logged
- *  - JWT payload is minimal: { userId, role }
- *  - Role is embedded in JWT to avoid a DB round-trip on every request
- *    (for Phase 1 only; roles don't change frequently for customers)
+ * Business logic for authentication and 6-digit Email OTP verification.
  */
 
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const env = require('../../config/env');
 const AppError = require('../../utils/errors');
 const logger = require('../../utils/logger');
 const { authRepository } = require('./auth.repository');
+const { mailService } = require('./mail.service');
 
 const BCRYPT_SALT_ROUNDS = 12;
+const OTP_EXPIRY_MS = 5 * 60 * 1000;          // 5 minutes
+const OTP_MAX_ATTEMPTS = 5;
+const OTP_RESEND_COOLDOWN_MS = 60 * 1000;     // 60 seconds
 
-/**
- * Strip passwordHash from a user object before any return.
- * Belt-and-suspenders safety in addition to repository-level selection.
- */
 function safeUser(user) {
   if (!user) return null;
   // eslint-disable-next-line no-unused-vars
@@ -35,14 +27,6 @@ function safeUser(user) {
   return safe;
 }
 
-/**
- * Generate a signed JWT for the given user.
- * Payload: { userId, role }
- * Expiry: from JWT_EXPIRES_IN env var
- *
- * @param {{ id: string, role: string }} user
- * @returns {string} signed JWT — never log this value
- */
 function generateToken(user) {
   return jwt.sign(
     { userId: user.id, role: user.role },
@@ -51,47 +35,113 @@ function generateToken(user) {
   );
 }
 
+function getOtpDigestKey() {
+  const key = env.OTP_DIGEST_KEY || process.env.OTP_DIGEST_KEY;
+  if (key) return key;
+  if ((env.NODE_ENV || process.env.NODE_ENV) === 'test') {
+    return 'test-otp-digest-key';
+  }
+  throw AppError.internal('OTP_DIGEST_KEY is not configured');
+}
+
+function generateOtpCode() {
+  // Preserves leading zeros (e.g. "004219")
+  return String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+}
+
+function computeOtpDigest(challengeId, code) {
+  return crypto
+    .createHmac('sha256', getOtpDigestKey())
+    .update(`${challengeId}:${code}`)
+    .digest('hex');
+}
+
+function digestsMatch(expectedHex, actualHex) {
+  const a = Buffer.from(expectedHex, 'hex');
+  const b = Buffer.from(actualHex, 'hex');
+  if (a.length === 0 || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function maskEmail(email) {
+  const [local = '', domain = ''] = String(email).split('@');
+  if (!domain) return '***';
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}***@${domain}`;
+}
+
+async function createAndSendOtpChallenge(user, purpose) {
+  // Invalidate any older unconsumed OTPs for this user and purpose
+  await authRepository.invalidateActiveOtpChallenges(user.id, purpose);
+
+  const challengeId = crypto.randomBytes(16).toString('hex');
+  const code = generateOtpCode();
+  const codeDigest = computeOtpDigest(challengeId, code);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + OTP_EXPIRY_MS);
+
+  await authRepository.createOtpChallenge({
+    id: challengeId,
+    userId: user.id,
+    purpose,
+    codeDigest,
+    expiresAt,
+    maxAttempts: OTP_MAX_ATTEMPTS,
+    lastSentAt: now,
+  });
+
+  try {
+    await mailService.sendOtpEmail({
+      to: user.email,
+      name: user.name,
+      code,
+      purpose,
+    });
+  } catch (err) {
+    await authRepository.markOtpChallengeUsed(challengeId).catch(() => {});
+    throw err;
+  }
+
+  return {
+    otpRequired: true,
+    challengeId,
+    emailMasked: maskEmail(user.email),
+    expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
+    resendCooldownSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
+  };
+}
+
 const authService = {
   /**
-   * Register a new customer.
-   *
-   * @param {{ name: string, email: string, password: string, phone?: string }} data
-   * @returns {{ user: SafeUser }}
-   * @throws {AppError} 409 if email already registered
+   * Register a new customer and initiate Email OTP verification.
+   * Does NOT issue a JWT until the OTP challenge is verified.
    */
   async register({ name, email, password, phone }) {
-    // email is already normalised (lowercased, trimmed) by Zod schema
     const exists = await authRepository.emailExists(email);
     if (exists) {
       throw AppError.conflict('An account with this email already exists');
     }
 
-    // Hash the password — never store the plain-text value
     const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
-
     const user = await authRepository.createUser({ name, email, passwordHash, phone });
 
-    logger.info('User registered', { userId: user.id, email: user.email });
+    logger.info('User registered, dispatching verification OTP', { userId: user.id });
 
-    return { user: safeUser(user) };
+    const challenge = await createAndSendOtpChallenge(user, 'REGISTER');
+
+    return {
+      user: safeUser(user),
+      ...challenge,
+    };
   },
 
   /**
-   * Authenticate a user with email + password.
-   *
-   * Returns a safe user object and a signed JWT on success.
-   * Always returns the same generic error for invalid credentials
-   * to prevent user-enumeration attacks.
-   *
-   * @param {{ email: string, password: string }} credentials
-   * @returns {{ user: SafeUser, token: string }}
-   * @throws {AppError} 401 on invalid credentials
+   * Step 1 of Login: verify email + password and issue an Email OTP challenge.
+   * Does NOT return a JWT until Step 2 (verifyOtp) succeeds.
    */
   async login({ email, password }) {
-    // Fetch user WITH hash — only for comparison, never returned
     const userWithHash = await authRepository.findByEmailWithHash(email);
 
-    // Generic message — does not reveal whether the email exists
     if (!userWithHash) {
       throw AppError.unauthorized('Invalid email or password');
     }
@@ -105,23 +155,149 @@ const authService = {
       throw AppError.unauthorized('Invalid email or password');
     }
 
-    const token = generateToken(userWithHash);
+    const challenge = await createAndSendOtpChallenge(userWithHash, 'LOGIN');
 
-    logger.info('User logged in', { userId: userWithHash.id });
+    logger.info('Login password verified, OTP challenge created', { userId: userWithHash.id });
 
-    // Strip hash before returning
-    const user = safeUser(userWithHash);
-    return { user, token };
+    return challenge;
   },
 
   /**
-   * Retrieve a safe user record by ID.
-   * Used by the /me endpoint after JWT verification.
-   *
-   * @param {string} userId
-   * @returns {SafeUser}
-   * @throws {AppError} 401 if user no longer exists (e.g. deleted after token was issued)
+   * Step 2 of Login / Registration: verify the 6-digit OTP code atomically
+   * and issue the authenticated JWT + safe user object.
    */
+  async verifyOtp({ challengeId, code }) {
+    const challenge = await authRepository.findOtpChallengeById(challengeId);
+
+    if (!challenge) {
+      throw new AppError('Invalid verification challenge. Please sign in again.', 401, 'OTP_CHALLENGE_NOT_FOUND');
+    }
+
+    if (challenge.usedAt) {
+      throw new AppError(
+        'This verification code has already been used or replaced. Please request a new code.',
+        401,
+        'OTP_ALREADY_USED'
+      );
+    }
+
+    if (new Date(challenge.expiresAt) <= new Date()) {
+      throw new AppError(
+        'This verification code has expired. Please request a new code.',
+        401,
+        'OTP_EXPIRED'
+      );
+    }
+
+    if (challenge.attempts >= challenge.maxAttempts) {
+      throw new AppError(
+        'Too many incorrect verification attempts. Please request a new code or sign in again.',
+        429,
+        'OTP_MAX_ATTEMPTS'
+      );
+    }
+
+    if (!challenge.user || !challenge.user.isActive) {
+      throw AppError.unauthorized('This account has been suspended. Please contact support.');
+    }
+
+    const candidateDigest = computeOtpDigest(challenge.id, code);
+    const isValid = digestsMatch(challenge.codeDigest, candidateDigest);
+
+    if (!isValid) {
+      await authRepository.incrementOtpAttempts(challenge.id, challenge.maxAttempts);
+      const nextAttempts = challenge.attempts + 1;
+      const remaining = Math.max(0, challenge.maxAttempts - nextAttempts);
+
+      if (remaining === 0) {
+        throw new AppError(
+          'Maximum verification attempts reached. Please sign in again to get a new code.',
+          429,
+          'OTP_MAX_ATTEMPTS',
+          { attemptsRemaining: 0 }
+        );
+      }
+
+      throw new AppError(
+        `Incorrect verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
+        401,
+        'OTP_INVALID',
+        { attemptsRemaining: remaining }
+      );
+    }
+
+    // Consume challenge atomically so it can never authenticate twice
+    const consumedCount = await authRepository.consumeOtpChallenge(challenge.id, challenge.maxAttempts);
+    if (consumedCount !== 1) {
+      throw new AppError(
+        'This verification code has already been used or expired. Please request a new code.',
+        401,
+        'OTP_ALREADY_USED'
+      );
+    }
+
+    let finalUser = challenge.user;
+    if (!finalUser.isEmailVerified) {
+      finalUser = await authRepository.markEmailVerified(challenge.userId);
+    }
+
+    if (challenge.purpose === 'REGISTER' && typeof mailService.sendWelcomeEmail === 'function') {
+      await mailService.sendWelcomeEmail({
+        to: finalUser.email,
+        name: finalUser.name,
+      });
+    }
+
+    const token = generateToken(finalUser);
+
+    logger.info('User authenticated via Email OTP', {
+      userId: finalUser.id,
+      purpose: challenge.purpose,
+    });
+
+    return {
+      user: safeUser(finalUser),
+      token,
+    };
+  },
+
+  /**
+   * Resend a fresh 6-digit OTP after enforcing the 60-second cooldown.
+   * Invalidates the previous challenge so the old code cannot be used.
+   */
+  async resendOtp({ challengeId }) {
+    const challenge = await authRepository.findOtpChallengeById(challengeId);
+
+    if (!challenge) {
+      throw new AppError('Verification session not found. Please sign in again.', 404, 'OTP_CHALLENGE_NOT_FOUND');
+    }
+
+    if (challenge.usedAt) {
+      throw new AppError('This verification session is no longer active. Please sign in again.', 400, 'OTP_ALREADY_USED');
+    }
+
+    if (!challenge.user || !challenge.user.isActive) {
+      throw AppError.unauthorized('This account has been suspended. Please contact support.');
+    }
+
+    const elapsedMs = Date.now() - new Date(challenge.lastSentAt).getTime();
+    if (elapsedMs < OTP_RESEND_COOLDOWN_MS) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((OTP_RESEND_COOLDOWN_MS - elapsedMs) / 1000));
+      throw new AppError(
+        `Please wait ${retryAfterSeconds} seconds before requesting another code.`,
+        429,
+        'OTP_COOLDOWN',
+        { retryAfterSeconds }
+      );
+    }
+
+    const nextChallenge = await createAndSendOtpChallenge(challenge.user, challenge.purpose);
+
+    logger.info('OTP code resent', { userId: challenge.userId, purpose: challenge.purpose });
+
+    return nextChallenge;
+  },
+
   async getMe(userId) {
     const user = await authRepository.findById(userId);
     if (!user) {
@@ -134,4 +310,11 @@ const authService = {
   },
 };
 
-module.exports = { authService, generateToken };
+module.exports = {
+  authService,
+  generateToken,
+  computeOtpDigest,
+  OTP_EXPIRY_MS,
+  OTP_MAX_ATTEMPTS,
+  OTP_RESEND_COOLDOWN_MS,
+};

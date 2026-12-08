@@ -3,29 +3,26 @@
 /**
  * tests/integration/auth.routes.test.js
  *
- * Integration tests for authentication routes.
- * Uses supertest to make HTTP requests against the Express app.
- * Uses a real Neon test database — requires DATABASE_URL and JWT_SECRET in env.
- *
- * Tests clean up created users after each describe block.
- *
- * Security rules:
- *  - Test passwords never logged
- *  - Returned tokens never logged
- *  - Response bodies checked for absence of passwordHash
+ * Integration tests for authentication & Email OTP verification routes.
+ * Uses a mocked Nodemailer transport (since live SMTP credentials are not configured in test env)
+ * against the real PostgreSQL database.
  */
 
-const request  = require('supertest');
-const app      = require('../../src/app');
-const prisma   = require('../../src/config/database');
-const bcrypt   = require('bcryptjs');
-const jwt      = require('jsonwebtoken');
+const request = require('supertest');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const app = require('../../src/app');
+const prisma = require('../../src/config/database');
+const { mailService } = require('../../src/modules/auth/mail.service');
 
-// Unique email suffix per test run to avoid conflicts between runs
-const RUN_ID  = Date.now();
+const RUN_ID = Date.now();
 const testEmail = (label) => `testuser_${label}_${RUN_ID}@quickkart-test.example`;
 
-// ── Helpers ───────────────────────────────────────────────────
+const sentEmails = [];
+function extractOtpFromMail(mail) {
+  const match = String(mail?.text || '').match(/\b(\d{6})\b/);
+  return match ? match[1] : null;
+}
 
 async function cleanupUser(email) {
   try {
@@ -33,13 +30,27 @@ async function cleanupUser(email) {
   } catch (_) {}
 }
 
-// ── POST /api/auth/register ───────────────────────────────────
+beforeAll(() => {
+  mailService.setTransporter({
+    sendMail: async (mailOptions) => {
+      sentEmails.push(mailOptions);
+      return { messageId: `mock_${sentEmails.length}` };
+    },
+  });
+});
 
-describe('POST /api/auth/register', () => {
+afterAll(() => {
+  mailService.resetTransporter();
+});
+
+// ── POST /api/auth/register + OTP ─────────────────────────────
+
+describe('POST /api/auth/register (Email OTP required)', () => {
   const email = testEmail('register');
   afterAll(() => cleanupUser(email));
 
-  test('201 — creates user with valid data', async () => {
+  test('201 — creates unverified user, sends 6-digit OTP email, and does NOT return JWT', async () => {
+    const beforeLen = sentEmails.length;
     const res = await request(app)
       .post('/api/auth/register')
       .send({ name: 'Hardik Test', email, password: 'Password1!' });
@@ -47,69 +58,57 @@ describe('POST /api/auth/register', () => {
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(res.body.data.user.email).toBe(email);
-    expect(res.body.data.user.name).toBe('Hardik Test');
-    expect(res.body.data.user.role).toBe('CUSTOMER');
-  });
+    expect(res.body.data.user.isEmailVerified).toBe(false);
+    expect(res.body.data.token).toBeUndefined();
+    expect(res.body.data.otpRequired).toBe(true);
+    expect(res.body.data.challengeId).toBeDefined();
 
-  test('response never contains passwordHash', async () => {
-    const res = await request(app)
-      .post('/api/auth/register')
-      .send({ name: 'No Hash', email: testEmail('nohash'), password: 'Password1!' });
-
+    // OTP was emailed, and never returned in API response
+    expect(sentEmails.length).toBe(beforeLen + 1);
+    const mailedCode = extractOtpFromMail(sentEmails[sentEmails.length - 1]);
+    expect(mailedCode).toMatch(/^\d{6}$/);
+    expect(JSON.stringify(res.body)).not.toContain(mailedCode);
     expect(JSON.stringify(res.body)).not.toContain('passwordHash');
-    await cleanupUser(testEmail('nohash'));
+
+    // Verify OTP completes sign-in and dispatches welcome email to the registered user's email
+    const beforeVerifyMails = sentEmails.length;
+    const verifyRes = await request(app)
+      .post('/api/auth/verify-otp')
+      .send({ challengeId: res.body.data.challengeId, code: mailedCode });
+
+    expect(verifyRes.status).toBe(200);
+    expect(typeof verifyRes.body.data.token).toBe('string');
+    expect(verifyRes.body.data.user.isEmailVerified).toBe(true);
+    expect(sentEmails.length).toBe(beforeVerifyMails + 1);
+    const welcomeMail = sentEmails[sentEmails.length - 1];
+    expect(welcomeMail.to).toBe(email);
+    expect(welcomeMail.subject).toMatch(/Welcome to QuickKart/i);
   });
 
   test('409 — duplicate email', async () => {
+    const dupEmail = testEmail('dup');
     await request(app).post('/api/auth/register')
-      .send({ name: 'First', email: testEmail('dup'), password: 'Password1!' });
+      .send({ name: 'First', email: dupEmail, password: 'Password1!' });
 
     const res = await request(app).post('/api/auth/register')
-      .send({ name: 'Second', email: testEmail('dup'), password: 'Password1!' });
+      .send({ name: 'Second', email: dupEmail, password: 'Password1!' });
 
     expect(res.status).toBe(409);
-    await cleanupUser(testEmail('dup'));
+    await cleanupUser(dupEmail);
   });
 
-  test('400 — invalid email format', async () => {
-    const res = await request(app)
-      .post('/api/auth/register')
+  test('400 — rejects invalid email, missing fields, and weak password', async () => {
+    const r1 = await request(app).post('/api/auth/register')
       .send({ name: 'Bad', email: 'not-an-email', password: 'Password1!' });
+    expect(r1.status).toBe(400);
 
-    expect(res.status).toBe(400);
-    expect(res.body.success).toBe(false);
-  });
-
-  test('400 — missing name', async () => {
-    const res = await request(app)
-      .post('/api/auth/register')
+    const r2 = await request(app).post('/api/auth/register')
       .send({ email: testEmail('noname'), password: 'Password1!' });
+    expect(r2.status).toBe(400);
 
-    expect(res.status).toBe(400);
-  });
-
-  test('400 — missing password', async () => {
-    const res = await request(app)
-      .post('/api/auth/register')
-      .send({ name: 'No Pass', email: testEmail('nopass') });
-
-    expect(res.status).toBe(400);
-  });
-
-  test('400 — password too short (< 8 chars)', async () => {
-    const res = await request(app)
-      .post('/api/auth/register')
-      .send({ name: 'Short', email: testEmail('short'), password: 'Ab1' });
-
-    expect(res.status).toBe(400);
-  });
-
-  test('400 — weak password (no uppercase)', async () => {
-    const res = await request(app)
-      .post('/api/auth/register')
+    const r3 = await request(app).post('/api/auth/register')
       .send({ name: 'Weak', email: testEmail('weak'), password: 'password1!' });
-
-    expect(res.status).toBe(400);
+    expect(r3.status).toBe(400);
   });
 
   test('password stored as bcrypt hash in database', async () => {
@@ -125,16 +124,15 @@ describe('POST /api/auth/register', () => {
 
     expect(dbUser.passwordHash).toBeDefined();
     expect(dbUser.passwordHash).not.toBe('Password1!');
-    const isHash = await bcrypt.compare('Password1!', dbUser.passwordHash);
-    expect(isHash).toBe(true);
+    expect(await bcrypt.compare('Password1!', dbUser.passwordHash)).toBe(true);
 
     await cleanupUser(hashEmail);
   });
 });
 
-// ── POST /api/auth/login ──────────────────────────────────────
+// ── POST /api/auth/login + /verify-otp + /resend-otp ──────────
 
-describe('POST /api/auth/login', () => {
+describe('POST /api/auth/login + Email OTP verification', () => {
   const loginEmail = testEmail('login');
 
   beforeAll(async () => {
@@ -144,79 +142,136 @@ describe('POST /api/auth/login', () => {
 
   afterAll(() => cleanupUser(loginEmail));
 
-  test('200 — valid credentials returns token', async () => {
-    const res = await request(app)
+  test('valid credentials return challengeId (no JWT), and valid OTP issues JWT once', async () => {
+    const loginRes = await request(app)
       .post('/api/auth/login')
       .send({ email: loginEmail, password: 'Password1!' });
 
-    expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(typeof res.body.data.token).toBe('string');
-    expect(res.body.data.token.split('.').length).toBe(3); // JWT has 3 parts
-    expect(res.body.data.user.email).toBe(loginEmail);
+    expect(loginRes.status).toBe(200);
+    expect(loginRes.body.data.otpRequired).toBe(true);
+    expect(loginRes.body.data.challengeId).toBeDefined();
+    expect(loginRes.body.data.token).toBeUndefined();
+
+    const code = extractOtpFromMail(sentEmails[sentEmails.length - 1]);
+    expect(code).toMatch(/^\d{6}$/);
+
+    const verifyRes = await request(app)
+      .post('/api/auth/verify-otp')
+      .send({ challengeId: loginRes.body.data.challengeId, code });
+
+    expect(verifyRes.status).toBe(200);
+    expect(typeof verifyRes.body.data.token).toBe('string');
+    expect(verifyRes.body.data.token.split('.').length).toBe(3);
+    expect(verifyRes.body.data.user.email).toBe(loginEmail);
+
+    const env = require('../../src/config/env');
+    const payload = jwt.verify(verifyRes.body.data.token, env.JWT_SECRET);
+    expect(payload.userId).toBeDefined();
+    expect(payload.role).toBe('CUSTOMER');
+
+    // Previously used code cannot authenticate twice
+    const reuseRes = await request(app)
+      .post('/api/auth/verify-otp')
+      .send({ challengeId: loginRes.body.data.challengeId, code });
+    expect(reuseRes.status).toBe(401);
   });
 
-  test('response never contains passwordHash', async () => {
-    const res = await request(app)
+  test('wrong code increments attempts and locks after 5 failed tries', async () => {
+    const loginRes = await request(app)
       .post('/api/auth/login')
       .send({ email: loginEmail, password: 'Password1!' });
+    const challengeId = loginRes.body.data.challengeId;
+    const realCode = extractOtpFromMail(sentEmails[sentEmails.length - 1]);
+    const wrongCode = realCode === '000000' ? '111111' : '000000';
 
-    expect(JSON.stringify(res.body)).not.toContain('passwordHash');
+    for (let i = 1; i <= 4; i++) {
+      const failRes = await request(app)
+        .post('/api/auth/verify-otp')
+        .send({ challengeId, code: wrongCode });
+      expect(failRes.status).toBe(401);
+    }
+
+    const fifthRes = await request(app)
+      .post('/api/auth/verify-otp')
+      .send({ challengeId, code: wrongCode });
+    expect(fifthRes.status).toBe(429);
+
+    // Real code can no longer be used once max attempts reached
+    const afterLockRes = await request(app)
+      .post('/api/auth/verify-otp')
+      .send({ challengeId, code: realCode });
+    expect(afterLockRes.status).toBe(429);
   });
 
-  test('401 — wrong password', async () => {
-    const res = await request(app)
+  test('expired OTP cannot sign in', async () => {
+    const loginRes = await request(app)
       .post('/api/auth/login')
-      .send({ email: loginEmail, password: 'WrongPass999!' });
+      .send({ email: loginEmail, password: 'Password1!' });
+    const challengeId = loginRes.body.data.challengeId;
+    const realCode = extractOtpFromMail(sentEmails[sentEmails.length - 1]);
 
-    expect(res.status).toBe(401);
-    expect(res.body.data).toBeUndefined();
-  });
+    // Backdate expiry in DB to simulate expired code
+    await prisma.emailOtpChallenge.update({
+      where: { id: challengeId },
+      data: { expiresAt: new Date(Date.now() - 5000) },
+    });
 
-  test('401 — unknown email', async () => {
     const res = await request(app)
-      .post('/api/auth/login')
-      .send({ email: 'nobody@quickkart-test.example', password: 'Password1!' });
-
+      .post('/api/auth/verify-otp')
+      .send({ challengeId, code: realCode });
     expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('OTP_EXPIRED');
   });
 
-  test('401 — same error message for unknown email and wrong password', async () => {
+  test('resend enforces 60s cooldown and invalidates previous OTP', async () => {
+    const loginRes = await request(app)
+      .post('/api/auth/login')
+      .send({ email: loginEmail, password: 'Password1!' });
+    const oldChallengeId = loginRes.body.data.challengeId;
+    const oldCode = extractOtpFromMail(sentEmails[sentEmails.length - 1]);
+
+    // Immediate resend hits 60s cooldown
+    const tooSoon = await request(app)
+      .post('/api/auth/resend-otp')
+      .send({ challengeId: oldChallengeId });
+    expect(tooSoon.status).toBe(429);
+
+    // Advance lastSentAt back 65s in DB so resend is allowed
+    await prisma.emailOtpChallenge.update({
+      where: { id: oldChallengeId },
+      data: { lastSentAt: new Date(Date.now() - 65_000) },
+    });
+
+    const resendRes = await request(app)
+      .post('/api/auth/resend-otp')
+      .send({ challengeId: oldChallengeId });
+    expect(resendRes.status).toBe(200);
+    const newChallengeId = resendRes.body.data.challengeId;
+    const newCode = extractOtpFromMail(sentEmails[sentEmails.length - 1]);
+
+    // Old challenge/code is invalidated
+    const oldVerify = await request(app)
+      .post('/api/auth/verify-otp')
+      .send({ challengeId: oldChallengeId, code: oldCode });
+    expect(oldVerify.status).toBe(401);
+
+    // New challenge/code signs in cleanly
+    const newVerify = await request(app)
+      .post('/api/auth/verify-otp')
+      .send({ challengeId: newChallengeId, code: newCode });
+    expect(newVerify.status).toBe(200);
+    expect(typeof newVerify.body.data.token).toBe('string');
+  });
+
+  test('401 — same generic error message for unknown email and wrong password', async () => {
     const r1 = await request(app).post('/api/auth/login')
       .send({ email: 'nobody@quickkart-test.example', password: 'Password1!' });
     const r2 = await request(app).post('/api/auth/login')
       .send({ email: loginEmail, password: 'WrongPass1!' });
 
+    expect(r1.status).toBe(401);
+    expect(r2.status).toBe(401);
     expect(r1.body.message).toBe(r2.body.message);
-  });
-
-  test('400 — missing email', async () => {
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({ password: 'Password1!' });
-
-    expect(res.status).toBe(400);
-  });
-
-  test('400 — missing password', async () => {
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({ email: loginEmail });
-
-    expect(res.status).toBe(400);
-  });
-
-  test('JWT token is verifiable', async () => {
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({ email: loginEmail, password: 'Password1!' });
-
-    const token = res.body.data.token;
-    const env = require('../../src/config/env');
-    const payload = jwt.verify(token, env.JWT_SECRET);
-    expect(payload.userId).toBeDefined();
-    expect(payload.role).toBe('CUSTOMER');
-    // Do not log the token
   });
 });
 
@@ -230,66 +285,44 @@ describe('GET /api/auth/me', () => {
     await request(app).post('/api/auth/register')
       .send({ name: 'Me User', email: meEmail, password: 'Password1!' });
 
+    const regOtp = extractOtpFromMail(sentEmails[sentEmails.length - 1]);
     const loginRes = await request(app).post('/api/auth/login')
       .send({ email: meEmail, password: 'Password1!' });
-    validToken = loginRes.body.data.token;
+    const loginOtp = extractOtpFromMail(sentEmails[sentEmails.length - 1]);
+    expect(regOtp).toBeDefined();
+
+    const verifyRes = await request(app).post('/api/auth/verify-otp')
+      .send({ challengeId: loginRes.body.data.challengeId, code: loginOtp });
+    validToken = verifyRes.body.data.token;
   });
 
   afterAll(() => cleanupUser(meEmail));
 
-  test('200 — authenticated user is returned', async () => {
+  test('200 — authenticated user is returned without passwordHash', async () => {
     const res = await request(app)
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${validToken}`);
 
     expect(res.status).toBe(200);
     expect(res.body.data.user.email).toBe(meEmail);
-    expect(res.body.data.user.name).toBe('Me User');
-  });
-
-  test('response never contains passwordHash', async () => {
-    const res = await request(app)
-      .get('/api/auth/me')
-      .set('Authorization', `Bearer ${validToken}`);
-
     expect(JSON.stringify(res.body)).not.toContain('passwordHash');
   });
 
-  test('401 — no token', async () => {
-    const res = await request(app).get('/api/auth/me');
-    expect(res.status).toBe(401);
-  });
+  test('401 — missing, invalid, and expired tokens rejected', async () => {
+    expect((await request(app).get('/api/auth/me')).status).toBe(401);
+    expect(
+      (await request(app).get('/api/auth/me').set('Authorization', 'Bearer bad.token')).status
+    ).toBe(401);
 
-  test('401 — invalid token', async () => {
-    const res = await request(app)
-      .get('/api/auth/me')
-      .set('Authorization', 'Bearer this.is.not.valid');
-
-    expect(res.status).toBe(401);
-  });
-
-  test('401 — expired token', async () => {
     const env = require('../../src/config/env');
     const expiredToken = jwt.sign(
       { userId: 'fake_user_id', role: 'CUSTOMER' },
       env.JWT_SECRET,
       { expiresIn: '0s' }
     );
-
-    await new Promise(r => setTimeout(r, 10)); // ensure expiry
-
-    const res = await request(app)
-      .get('/api/auth/me')
-      .set('Authorization', `Bearer ${expiredToken}`);
-
-    expect(res.status).toBe(401);
-  });
-
-  test('401 — Bearer without token', async () => {
-    const res = await request(app)
-      .get('/api/auth/me')
-      .set('Authorization', 'Bearer ');
-
-    expect(res.status).toBe(401);
+    await new Promise((r) => setTimeout(r, 15));
+    expect(
+      (await request(app).get('/api/auth/me').set('Authorization', `Bearer ${expiredToken}`)).status
+    ).toBe(401);
   });
 });

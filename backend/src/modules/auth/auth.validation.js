@@ -3,7 +3,7 @@
 /**
  * src/modules/auth/auth.validation.js
  *
- * Zod schemas for authentication request validation.
+ * Zod schemas for authentication & Email OTP request validation.
  * Schemas are strict — unknown keys are stripped, not passed through.
  */
 
@@ -55,4 +55,34 @@ const loginSchema = z.object({
     .min(1, 'Password is required'),
 });
 
-module.exports = { registerSchema, loginSchema };
+// ── Verify Email OTP ─────────────────────────────────────────
+
+const verifyOtpSchema = z.object({
+  challengeId: z
+    .string({ required_error: 'Challenge ID is required' })
+    .trim()
+    .min(1, 'Challenge ID is required')
+    .max(128),
+
+  code: z
+    .string({ required_error: 'Verification code is required' })
+    .trim()
+    .regex(/^\d{6}$/, 'Verification code must be a 6-digit number'),
+});
+
+// ── Resend Email OTP ─────────────────────────────────────────
+
+const resendOtpSchema = z.object({
+  challengeId: z
+    .string({ required_error: 'Challenge ID is required' })
+    .trim()
+    .min(1, 'Challenge ID is required')
+    .max(128),
+});
+
+module.exports = {
+  registerSchema,
+  loginSchema,
+  verifyOtpSchema,
+  resendOtpSchema,
+};
