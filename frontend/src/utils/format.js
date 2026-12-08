@@ -25,6 +25,16 @@ export const formatTime = (iso) => {
 };
 
 export const statusLabel = (status) => ({
+  CREATED:          'Created',
+  PAYMENT_PENDING:  'Payment Pending',
+  CONFIRMED:        'Order Confirmed',
+  PACKING:          'Being Packed',
+  READY_FOR_PICKUP: 'Ready for Pickup',
+  OUT_FOR_DELIVERY: 'Out for Delivery',
+  DELIVERED:        'Delivered',
+  CANCELLED:        'Cancelled',
+  PAYMENT_FAILED:   'Payment Failed',
+  REFUNDED:         'Refunded',
   confirmed:        'Order Confirmed',
   packing:          'Being Packed',
   ready:            'Ready for Pickup',
@@ -34,6 +44,16 @@ export const statusLabel = (status) => ({
 }[status] || status);
 
 export const statusColor = (status) => ({
+  CREATED:          'text-gray-700 bg-gray-100',
+  PAYMENT_PENDING:  'text-amber-700 bg-amber-50',
+  CONFIRMED:        'text-blue-600 bg-blue-50',
+  PACKING:          'text-amber-600 bg-amber-50',
+  READY_FOR_PICKUP: 'text-purple-600 bg-purple-50',
+  OUT_FOR_DELIVERY: 'text-brand-700 bg-brand-50',
+  DELIVERED:        'text-green-600 bg-green-50',
+  CANCELLED:        'text-red-600 bg-red-50',
+  PAYMENT_FAILED:   'text-red-600 bg-red-50',
+  REFUNDED:         'text-gray-600 bg-gray-100',
   confirmed:        'text-blue-600 bg-blue-50',
   packing:          'text-amber-600 bg-amber-50',
   ready:            'text-purple-600 bg-purple-50',

@@ -1,37 +1,34 @@
 // src/hooks/useSocket.js
-// Socket.IO client hook — stubbed for future real-time integration
+// Real-time order status polling hook (replaces the earlier mock auto-advance timer).
+// Polls the backend every 6 seconds while the order is active and stops on unmount or terminal state.
 import { useEffect, useRef } from 'react';
+import { orderAPI } from '@services/order.api';
 
-export const useSocket = (orderId, onUpdate) => {
-  const socketRef = useRef(null);
+const TERMINAL_STATUSES = new Set(['DELIVERED', 'CANCELLED', 'PAYMENT_FAILED', 'REFUNDED']);
+const POLL_INTERVAL_MS = 6000;
+
+export const useOrderPolling = (orderId, currentStatus, onOrderUpdate) => {
+  const onUpdateRef = useRef(onOrderUpdate);
+  onUpdateRef.current = onOrderUpdate;
 
   useEffect(() => {
-    if (!orderId) return;
+    if (!orderId) return undefined;
+    if (currentStatus && TERMINAL_STATUSES.has(currentStatus)) return undefined;
 
-    // TODO: When backend is ready, replace with:
-    // import { io } from 'socket.io-client';
-    // const socket = io(import.meta.env.VITE_SOCKET_URL, { auth: { token } });
-    // socket.emit('join:order', orderId);
-    // socket.on('order:update', onUpdate);
-    // socketRef.current = socket;
-
-    // Mock: simulate order status progression
-    const mockStatuses = ['packing', 'ready', 'out_for_delivery', 'delivered'];
-    let idx = 0;
-    const interval = setInterval(() => {
-      if (idx < mockStatuses.length) {
-        onUpdate?.({ status: mockStatuses[idx], orderId });
-        idx++;
-      } else {
-        clearInterval(interval);
+    const timer = setInterval(async () => {
+      try {
+        const latest = await orderAPI.trackOrder(orderId);
+        if (latest) {
+          onUpdateRef.current?.(latest);
+        }
+      } catch {
+        // Ignore transient polling errors; next tick will retry
       }
-    }, 15000); // update every 15s in demo
+    }, POLL_INTERVAL_MS);
 
-    return () => {
-      clearInterval(interval);
-      socketRef.current?.disconnect();
-    };
-  }, [orderId]);
-
-  return socketRef.current;
+    return () => clearInterval(timer);
+  }, [orderId, currentStatus]);
 };
+
+// Keep useSocket export name for backwards compatibility, without any mock auto-advance timer.
+export const useSocket = () => null;
