@@ -144,15 +144,34 @@ const productService = {
   },
 
   /**
-   * Search products (name, description, tags, brand).
+   * Search products (name, description, tags, brand) with category, price, and sort filters.
    * Customers see active products only.
    */
   async searchProducts(query, user) {
     const isPrivileged = user && (user.role === 'ADMIN' || user.role === 'STORE_MANAGER');
-    const { q, page = 1, limit = 20, sort } = query;
+    const {
+      q = '',
+      categoryId,
+      categorySlug,
+      minPrice,
+      maxPrice,
+      page = 1,
+      limit = 20,
+      sort,
+    } = query;
 
     const isActive = isPrivileged ? undefined : true;
-    const { products, total } = await productRepository.search({ q, isActive, sort, page, limit });
+    const { products, total } = await productRepository.search({
+      q,
+      isActive,
+      categoryId,
+      categorySlug,
+      minPrice,
+      maxPrice,
+      sort,
+      page,
+      limit,
+    });
 
     return {
       products,
