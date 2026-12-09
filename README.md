@@ -351,6 +351,55 @@ Please follow the existing folder structure and keep components small and focuse
 
 ---
 
+## 🚀 v2 Demo Setup, Email OTP & Verification
+
+### 1. Environment & Database Setup
+
+```bash
+cd backend
+cp .env.example .env   # Fill DATABASE_URL, JWT_SECRET, OTP_DIGEST_KEY, and SMTP_* values
+npm install
+npx prisma migrate deploy
+npx prisma generate
+npm run dev            # Express API on http://localhost:3000
+```
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev            # React + Vite app on http://localhost:5173
+```
+
+### 2. Email OTP & Gmail SMTP Environment Variables (`backend/.env`)
+
+Use a Gmail account with 2-Step Verification enabled and a generated **16-character Gmail App Password**. Every user who registers or logs in receives their 6-digit OTP email (and a welcome email on registration) at their own registered email address:
+
+```bash
+OTP_DIGEST_KEY="<long-random-hmac-secret>"
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT=465
+SMTP_SECURE="true"    # "true" for port 465 implicit TLS, "false" for STARTTLS (587)
+SMTP_USER="<your-gmail-address@gmail.com>"
+SMTP_PASS="<your-16-char-gmail-app-password>"
+SMTP_FROM="QuickKart <your-gmail-address@gmail.com>"
+```
+
+### 3. Demo Steps (Phases 1–4)
+
+1. **Phase 1 — Smarter Discovery:** Search for a seeded item (e.g., `milk`) on `/search`, filter by category and rupee min/max price, change price sorting, and refresh the page — URL query parameters preserve the exact filters and results.
+2. **Phase 2 — Secure COD Checkout:** Sign in, add items to cart, select a saved address on `/checkout`, place a Cash on Delivery (`COD`) order, refresh, and view it in `/orders` and `/orders/:id`. Invalid addresses, insufficient stock, and duplicate `idempotencyKey` submissions are rejected/deduplicated on the server.
+3. **Phase 3 — Live Order Progress:** Open `/track/:id` as the customer, then log in as `ADMIN` in `/admin/orders` and advance the order status (`CONFIRMED → PACKING → READY_FOR_PICKUP → OUT_FOR_DELIVERY → DELIVERED`). The customer timeline polls every 6 seconds and displays saved `OrderStatusHistory` timestamps without a manual refresh.
+4. **Phase 4 — Email OTP Login & Registration:** On `/login` or `/register`, submit credentials to receive a 6-digit OTP challenge email, then verify the code on Step 2 to receive the JWT session. Wrong codes (max 5 attempts), expired codes (5 min), and reused codes are rejected; resending enforces a 60-second cooldown and invalidates the previous code.
+
+### 4. Remaining Payment Work
+
+- Cash on Delivery (`COD`) is active and persisted in PostgreSQL (`orders` + `payments` tables).
+- Hosted online payment gateway integration (e.g., Razorpay/Stripe test mode) requires adding provider test credentials to `backend/.env` and implementing server-side payment order creation + signature/webhook verification against the expected order ID, server-computed amount, and currency (`INR`) before marking an order paid.
+
+---
+
 ## 📝 License
 
 This project is licensed under the **MIT License** — feel free to use, modify, and distribute it.

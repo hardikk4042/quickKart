@@ -1,61 +1,43 @@
 // src/services/auth.api.js
-import users from '@data/users.json';
+import apiClient from './api';
 
-// ── Simulates a small network delay (like a real API) ──────
-const delay = (ms = 300) => new Promise((res) => setTimeout(res, ms));
+// The axios interceptor in api.js returns response.data (the full JSON body).
+// Backend shape: { success: true, data: { ... }, message: "..." }
+// So apiClient returns { success, data, message } and we extract .data
 
 export const authAPI = {
-  // Mock login — checks credentials against users.json
+  // POST /api/auth/login -> returns { otpRequired, challengeId, emailMasked, expiresInSeconds, resendCooldownSeconds }
   login: async ({ email, password }) => {
-    await delay();
-
-    const found = users.find(
-      (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password
-    );
-
-    if (!found) {
-      return Promise.reject({ message: 'Invalid email or password' });
-    }
-
-    // Build a safe user object (never expose password)
-    const { password: _pw, ...safeUser } = found;
-    const token = `mock-token-${safeUser.id}-${Date.now()}`;
-
-    return { user: safeUser, token };
+    const body = await apiClient.post('/auth/login', { email, password });
+    return body.data;
   },
 
-  // Mock register — just echoes back a user object
+  // POST /api/auth/register -> returns { user, otpRequired, challengeId, emailMasked, expiresInSeconds, resendCooldownSeconds }
   register: async (data) => {
-    await delay();
-    const exists = users.find((u) => u.email.toLowerCase() === data.email.toLowerCase());
-    if (exists) {
-      return Promise.reject({ message: 'An account with this email already exists' });
-    }
-    const newUser = {
-      id: `u${Date.now()}`,
-      name: data.name,
-      email: data.email,
-      role: 'customer',
-      avatar: data.name?.[0]?.toUpperCase() || 'U',
-      phone: data.phone || '',
-    };
-    const token = `mock-token-${newUser.id}`;
-    return { user: newUser, token };
+    const body = await apiClient.post('/auth/register', data);
+    return body.data;
   },
 
-  // Mock logout
+  // POST /api/auth/verify-otp -> returns { user, token }
+  verifyOtp: async ({ challengeId, code }) => {
+    const body = await apiClient.post('/auth/verify-otp', { challengeId, code });
+    return body.data;
+  },
+
+  // POST /api/auth/resend-otp -> returns { otpRequired, challengeId, emailMasked, expiresInSeconds, resendCooldownSeconds }
+  resendOtp: async ({ challengeId }) => {
+    const body = await apiClient.post('/auth/resend-otp', { challengeId });
+    return body.data;
+  },
+
+  // Logout — no backend endpoint needed, just clear state
   logout: async () => {
-    await delay(100);
     return { success: true };
   },
 
-  // Mock getMe — reads from localStorage
+  // GET /api/auth/me
   getMe: async () => {
-    await delay(100);
-    const raw = localStorage.getItem('qk_user');
-    if (!raw) return Promise.reject({ message: 'Not authenticated' });
-    return JSON.parse(raw);
+    const body = await apiClient.get('/auth/me');
+    return body.data; // { user }
   },
 };
-
-// Finalized authentication logic
