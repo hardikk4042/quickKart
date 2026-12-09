@@ -22,6 +22,7 @@ import Checkout      from '@pages/Checkout';
 import OrderConfirmation from '@pages/OrderConfirmation';
 import OrderTracking from '@pages/OrderTracking';
 import Orders        from '@pages/Orders';
+import OrderDetails  from '@pages/OrderDetails';
 import Wishlist      from '@pages/Wishlist';
 import Login         from '@pages/Login';
 import Register      from '@pages/Register';
@@ -99,7 +100,7 @@ function AppRoutes() {
         <CustomerLayout><ProtectedRoute><Orders /></ProtectedRoute></CustomerLayout>
       } />
       <Route path="/orders/:id" element={
-        <CustomerLayout><ProtectedRoute><Orders /></ProtectedRoute></CustomerLayout>
+        <CustomerLayout><ProtectedRoute><OrderDetails /></ProtectedRoute></CustomerLayout>
       } />
 
       {/* ── Admin Routes ─────────────────────────────── */}
