@@ -20,13 +20,18 @@ describe('Orders & Checkout API (/api/orders & /api/admin/orders)', () => {
   let customerA;
   let customerB;
   let adminUser;
+  let storeManagerUser;
+  let otherManagerUser;
   let tokenA;
   let tokenB;
   let tokenAdmin;
+  let tokenStoreManager;
+  let tokenOtherManager;
 
   let addressA;
   let addressB;
   let store;
+  let otherStore;
   let category;
   let product1;
   let product2;
@@ -37,7 +42,7 @@ describe('Orders & Checkout API (/api/orders & /api/admin/orders)', () => {
   beforeAll(async () => {
     const pwHash = await bcrypt.hash('Password1!', 10);
 
-    [customerA, customerB, adminUser] = await Promise.all([
+    [customerA, customerB, adminUser, storeManagerUser, otherManagerUser] = await Promise.all([
       prisma.user.create({
         data: {
           name: 'Order Customer A',
@@ -65,13 +70,33 @@ describe('Orders & Checkout API (/api/orders & /api/admin/orders)', () => {
           isEmailVerified: true,
         },
       }),
+      prisma.user.create({
+        data: {
+          name: 'Store Manager 1',
+          email: `order_mgr1_${RUN_ID}@quickkart-test.example`,
+          passwordHash: pwHash,
+          role: 'STORE_MANAGER',
+          isEmailVerified: true,
+        },
+      }),
+      prisma.user.create({
+        data: {
+          name: 'Store Manager 2',
+          email: `order_mgr2_${RUN_ID}@quickkart-test.example`,
+          passwordHash: pwHash,
+          role: 'STORE_MANAGER',
+          isEmailVerified: true,
+        },
+      }),
     ]);
 
     tokenA = jwt.sign({ userId: customerA.id, role: 'CUSTOMER' }, env.JWT_SECRET, { expiresIn: '1h' });
     tokenB = jwt.sign({ userId: customerB.id, role: 'CUSTOMER' }, env.JWT_SECRET, { expiresIn: '1h' });
     tokenAdmin = jwt.sign({ userId: adminUser.id, role: 'ADMIN' }, env.JWT_SECRET, { expiresIn: '1h' });
+    tokenStoreManager = jwt.sign({ userId: storeManagerUser.id, role: 'STORE_MANAGER' }, env.JWT_SECRET, { expiresIn: '1h' });
+    tokenOtherManager = jwt.sign({ userId: otherManagerUser.id, role: 'STORE_MANAGER' }, env.JWT_SECRET, { expiresIn: '1h' });
 
-    [addressA, addressB, store, category] = await Promise.all([
+    [addressA, addressB, store, otherStore, category] = await Promise.all([
       prisma.address.create({
         data: {
           userId: customerA.id,
@@ -104,6 +129,20 @@ describe('Orders & Checkout API (/api/orders & /api/admin/orders)', () => {
           latitude: 19.076,
           longitude: 72.8777,
           isActive: true,
+          managerId: storeManagerUser.id,
+        },
+      }),
+      prisma.store.create({
+        data: {
+          name: `Other Store ${RUN_ID}`,
+          addressLine: '2 Other Rd',
+          city: 'Mumbai',
+          state: 'MH',
+          pincode: '400002',
+          latitude: 19.08,
+          longitude: 72.88,
+          isActive: true,
+          managerId: otherManagerUser.id,
         },
       }),
       prisma.category.create({
@@ -163,9 +202,11 @@ describe('Orders & Checkout API (/api/orders & /api/admin/orders)', () => {
       await prisma.inventory.deleteMany({ where: { storeId: store.id } });
       await prisma.product.deleteMany({ where: { id: { in: [product1.id, product2.id, inactiveProduct.id] } } });
       await prisma.category.deleteMany({ where: { id: category.id } });
-      await prisma.store.deleteMany({ where: { id: store.id } });
+      await prisma.store.deleteMany({ where: { id: { in: [store.id, otherStore.id] } } });
       await prisma.address.deleteMany({ where: { id: { in: [addressA.id, addressB.id] } } });
-      await prisma.user.deleteMany({ where: { id: { in: [customerA.id, customerB.id, adminUser.id] } } });
+      await prisma.user.deleteMany({
+        where: { id: { in: [customerA.id, customerB.id, adminUser.id, storeManagerUser.id, otherManagerUser.id] } },
+      });
     } catch (_) {}
   });
 
@@ -426,6 +467,39 @@ describe('Orders & Checkout API (/api/orders & /api/admin/orders)', () => {
       .set('Authorization', `Bearer ${tokenAdmin}`)
       .send({ status: 'CANCELLED' });
     expect(afterTerminal.status).toBe(400);
+  });
+
+  test('Store Manager — assigned manager can list & update own store orders, other store manager is 403', async () => {
+    const raceOrderId = createdOrderIds[1];
+
+    // Assigned store manager sees own store's orders
+    const storeList = await request(app)
+      .get('/api/store/orders')
+      .set('Authorization', `Bearer ${tokenStoreManager}`);
+    expect(storeList.status).toBe(200);
+    expect(storeList.body.data.store.id).toBe(store.id);
+    expect(storeList.body.data.orders.some((o) => o.id === raceOrderId)).toBe(true);
+
+    // Other store manager sees none of store 1's orders and gets 403 when updating
+    const otherList = await request(app)
+      .get('/api/store/orders')
+      .set('Authorization', `Bearer ${tokenOtherManager}`);
+    expect(otherList.status).toBe(200);
+    expect(otherList.body.data.orders).toHaveLength(0);
+
+    const forbiddenUpdate = await request(app)
+      .patch(`/api/store/orders/${raceOrderId}/status`)
+      .set('Authorization', `Bearer ${tokenOtherManager}`)
+      .send({ status: 'PACKING' });
+    expect(forbiddenUpdate.status).toBe(403);
+
+    // Assigned store manager advances order status
+    const okUpdate = await request(app)
+      .patch(`/api/store/orders/${raceOrderId}/status`)
+      .set('Authorization', `Bearer ${tokenStoreManager}`)
+      .send({ status: 'PACKING' });
+    expect(okUpdate.status).toBe(200);
+    expect(okUpdate.body.data.order.status).toBe('PACKING');
   });
 });
 
