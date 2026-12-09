@@ -35,6 +35,7 @@ export default function ProductDetails() {
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
   const [imgIdx, setImgIdx]     = useState(0);
+  const [imageFailed, setImageFailed] = useState(false);
   const { isInCart, getItem, addToCart, updateQty, removeFromCart } = useCart();
   const { isInWishlist, toggleItem } = useWishlistStore();
 
@@ -46,6 +47,8 @@ export default function ProductDetails() {
         const [p, s] = await Promise.all([productAPI.getProduct(id), productAPI.getSimilar(id)]);
         setProduct(p);
         setSimilar(s);
+        setImageFailed(false);
+        setImgIdx(0);
         document.title = `${p.name} — QuickKart`;
       } catch (e) {
         setError(e.message || 'Product not found');
@@ -89,7 +92,16 @@ export default function ProductDetails() {
         {/* Image Gallery */}
         <div>
           <div className="bg-dark-50 rounded-3xl overflow-hidden aspect-square mb-3 relative">
-            <img src={images[imgIdx]} alt={product.name} className="w-full h-full object-cover" />
+            {!imageFailed ? (
+              <img
+                src={images[imgIdx]}
+                alt={product.name}
+                onError={() => setImageFailed(true)}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-7xl bg-dark-50" role="img" aria-label="Image unavailable">🛍️</div>
+            )}
             {product.discount > 0 && (
               <span className="absolute top-4 left-4 badge-discount text-sm px-2 py-1">{product.discount}% OFF</span>
             )}

@@ -1,7 +1,7 @@
 // src/components/common/SearchBar.jsx
 import { useState, useRef, useEffect } from 'react';
 import { Search, X, Clock, TrendingUp } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { products } from '@data/products';
 
 const POPULAR = ['milk', 'bread', 'eggs', 'chips', 'maggi', 'coffee'];
@@ -14,6 +14,14 @@ export default function SearchBar({ className = '', autoFocus = false }) {
   });
   const inputRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (location.pathname === '/search') {
+      setQuery(searchParams.get('q') || '');
+    }
+  }, [location.pathname, searchParams]);
 
   const suggestions = query.length > 1
     ? products
@@ -29,20 +37,31 @@ export default function SearchBar({ className = '', autoFocus = false }) {
     localStorage.setItem('qk_recents', JSON.stringify(updated));
   };
 
-  const handleSubmit = (e) => {
-    e?.preventDefault();
-    if (!query.trim()) return;
-    saveRecent(query.trim());
-    navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+  const navigateToSearch = (rawText) => {
+    const trimmed = rawText.trim();
+    const next = new URLSearchParams(location.pathname === '/search' ? searchParams : undefined);
+    if (trimmed) {
+      next.set('q', trimmed);
+      saveRecent(trimmed);
+    } else {
+      next.delete('q');
+    }
+    next.delete('page');
+    const qs = next.toString();
+    navigate(qs ? `/search?${qs}` : '/search');
     setFocused(false);
     inputRef.current?.blur();
   };
 
+  const handleSubmit = (e) => {
+    e?.preventDefault();
+    if (!query.trim() && location.pathname !== '/search') return;
+    navigateToSearch(query);
+  };
+
   const handleSuggestion = (text) => {
     setQuery(text);
-    saveRecent(text);
-    navigate(`/search?q=${encodeURIComponent(text)}`);
-    setFocused(false);
+    navigateToSearch(text);
   };
 
   const clearRecent = (e, r) => {

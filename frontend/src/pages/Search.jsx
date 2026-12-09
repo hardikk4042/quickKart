@@ -1,106 +1,285 @@
 // src/pages/Search.jsx
-// Product search page with query processing, price range filters, stock filters, and sorting options
+// Product search & discovery screen with URL-synced category, rupee price range, sorting, and pagination
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { SlidersHorizontal, X } from 'lucide-react';
-import { productAPI } from '@services/product.api';
+import { SlidersHorizontal, X, RotateCcw } from 'lucide-react';
+import { productAPI, categoryAPI } from '@services/product.api';
 import ProductCard from '@components/product/ProductCard';
 import { ProductGridSkeleton } from '@components/common/SkeletonLoader';
-import EmptyState from '@components/common/EmptyState';
+import EmptyState, { ErrorState } from '@components/common/EmptyState';
 
 const SORT_OPTIONS = [
-  { value: 'relevance',   label: 'Relevance' },
-  { value: 'price_asc',   label: 'Price: Low to High' },
-  { value: 'price_desc',  label: 'Price: High to Low' },
-  { value: 'rating',      label: 'Top Rated' },
-  { value: 'discount',    label: 'Biggest Discount' },
+  { value: 'relevance',  label: 'Relevance' },
+  { value: 'price_asc',  label: 'Price: Low to High' },
+  { value: 'price_desc', label: 'Price: High to Low' },
+  { value: 'rating',     label: 'Top Rated' },
+  { value: 'discount',   label: 'Biggest Discount' },
 ];
+
+const PAGE_LIMIT = 20;
+
+function validateRupeeRange(minStr, maxStr) {
+  const minTrim = minStr.trim();
+  const maxTrim = maxStr.trim();
+
+  let minNum;
+  let maxNum;
+
+  if (minTrim !== '') {
+    minNum = Number(minTrim);
+    if (!Number.isFinite(minNum) || minNum < 0) {
+      return 'Minimum price must be 0 or greater.';
+    }
+  }
+  if (maxTrim !== '') {
+    maxNum = Number(maxTrim);
+    if (!Number.isFinite(maxNum) || maxNum < 0) {
+      return 'Maximum price must be 0 or greater.';
+    }
+  }
+  if (minNum !== undefined && maxNum !== undefined && minNum > maxNum) {
+    return 'Minimum price cannot be greater than maximum price.';
+  }
+  return null;
+}
 
 export default function Search() {
   const [params, setParams] = useSearchParams();
-  const query = params.get('q') || '';
-  const sort  = params.get('sort') || 'relevance';
+  const query    = (params.get('q') || '').trim();
+  const category = params.get('category') || '';
+  const minPrice = params.get('minPrice') || '';
+  const maxPrice = params.get('maxPrice') || '';
+  const sort     = params.get('sort') || 'relevance';
+  const page     = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
 
-  const [results, setResults]   = useState([]);
-  const [loading, setLoading]   = useState(false);
-  const [showFilter, setShowFilter] = useState(false);
-  const [priceRange, setPriceRange] = useState([0, 1000]);
-  const [inStockOnly, setInStockOnly] = useState(false);
+  const [categories, setCategories]     = useState([]);
+  const [results, setResults]           = useState([]);
+  const [pagination, setPagination]     = useState({ page: 1, totalPages: 1, total: 0 });
+  const [loading, setLoading]           = useState(false);
+  const [error, setError]               = useState(null);
+  const [showFilter, setShowFilter]     = useState(true);
 
+  const [minInput, setMinInput]         = useState(minPrice);
+  const [maxInput, setMaxInput]         = useState(maxPrice);
+  const [priceError, setPriceError]     = useState(null);
+
+  // Keep draft inputs in sync with URL on browser back/forward or reset
   useEffect(() => {
-    document.title = query ? `"${query}" — QuickKart Search` : 'Search — QuickKart';
-    if (!query) { setResults([]); return; }
-    setLoading(true);
-    productAPI.search(query, { sort })
-      .then(res => setResults(res.products || []))
-      .catch(() => setResults([]))
-      .finally(() => setLoading(false));
-  }, [query, sort]);
+    setMinInput(minPrice);
+    setMaxInput(maxPrice);
+    setPriceError(validateRupeeRange(minPrice, maxPrice));
+  }, [minPrice, maxPrice]);
 
-  const filtered = results.filter(p =>
-    p.price >= priceRange[0] && p.price <= priceRange[1] &&
-    (inStockOnly ? p.inStock : true)
+  // Load active categories once for the category filter
+  useEffect(() => {
+    categoryAPI.getCategories()
+      .then((cats) => setCategories(cats.filter((c) => c.isActive !== false && !c.parentId)))
+      .catch(() => setCategories([]));
+  }, []);
+
+  const hasActiveFilters = Boolean(
+    query || category || minPrice !== '' || maxPrice !== '' || sort !== 'relevance'
   );
 
-  const setSort = (v) => setParams({ q: query, sort: v });
+  const fetchProducts = useCallback(async () => {
+    if (!hasActiveFilters) {
+      setResults([]);
+      setPagination({ page: 1, totalPages: 1, total: 0 });
+      setError(null);
+      return;
+    }
+
+    const validationErr = validateRupeeRange(minPrice, maxPrice);
+    if (validationErr) {
+      setPriceError(validationErr);
+      setResults([]);
+      setError(null);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await productAPI.search(query, {
+        categorySlug: category || undefined,
+        minPrice: minPrice !== '' ? minPrice : undefined,
+        maxPrice: maxPrice !== '' ? maxPrice : undefined,
+        sort,
+        page,
+        limit: PAGE_LIMIT,
+      });
+      setResults(res.products || []);
+      setPagination(res.pagination || { page: 1, totalPages: 1, total: res.total || 0 });
+    } catch (err) {
+      setResults([]);
+      setError(err.message || 'Failed to load products');
+    } finally {
+      setLoading(false);
+    }
+  }, [query, category, minPrice, maxPrice, sort, page, hasActiveFilters]);
+
+  useEffect(() => {
+    document.title = query ? `"${query}" — QuickKart Search` : 'Search & Discover — QuickKart';
+    fetchProducts();
+  }, [fetchProducts, query]);
+
+  const updateParams = (updates, resetPage = true) => {
+    const next = new URLSearchParams(params);
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v === undefined || v === null || v === '') next.delete(k);
+      else next.set(k, String(v));
+    });
+    if (resetPage) next.delete('page');
+    setParams(next);
+  };
+
+  const applyPriceFilter = (e) => {
+    e?.preventDefault();
+    const errMsg = validateRupeeRange(minInput, maxInput);
+    if (errMsg) {
+      setPriceError(errMsg);
+      return;
+    }
+    setPriceError(null);
+    updateParams({
+      minPrice: minInput.trim(),
+      maxPrice: maxInput.trim(),
+    });
+  };
+
+  const resetAllFilters = () => {
+    setMinInput('');
+    setMaxInput('');
+    setPriceError(null);
+    setParams(new URLSearchParams());
+  };
+
+  const totalCount = pagination?.total ?? results.length;
+  const totalPages = Math.max(1, pagination?.totalPages ?? 1);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 pb-24 md:pb-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           {query ? (
             <>
               <h1 className="text-xl font-bold text-dark-900">Results for "{query}"</h1>
-              <p className="text-sm text-dark-400">{loading ? 'Searching...' : `${filtered.length} products found`}</p>
+              <p className="text-sm text-dark-400">
+                {loading ? 'Searching...' : `${totalCount} product${totalCount === 1 ? '' : 's'} found`}
+              </p>
+            </>
+          ) : hasActiveFilters ? (
+            <>
+              <h1 className="text-xl font-bold text-dark-900">Filtered Products</h1>
+              <p className="text-sm text-dark-400">
+                {loading ? 'Loading...' : `${totalCount} product${totalCount === 1 ? '' : 's'} found`}
+              </p>
             </>
           ) : (
-            <h1 className="text-xl font-bold text-dark-900">Search Products</h1>
+            <h1 className="text-xl font-bold text-dark-900">Search & Filter Products</h1>
           )}
         </div>
-        <button
-          onClick={() => setShowFilter(!showFilter)}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-sm font-medium transition-all
-                      ${showFilter ? 'bg-brand-500 border-brand-500 text-dark-900' : 'bg-white border-dark-200 text-dark-600 hover:border-dark-400'}`}
-        >
-          <SlidersHorizontal size={16} /> Filters
-        </button>
+
+        <div className="flex items-center gap-2">
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-dark-200 bg-white text-sm font-medium text-dark-600 hover:border-dark-400 hover:text-dark-900 transition-colors"
+            >
+              <RotateCcw size={14} /> Reset Filters
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowFilter(!showFilter)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-sm font-medium transition-all
+                        ${showFilter ? 'bg-brand-500 border-brand-500 text-dark-900' : 'bg-white border-dark-200 text-dark-600 hover:border-dark-400'}`}
+          >
+            <SlidersHorizontal size={16} /> Filters
+          </button>
+        </div>
       </div>
 
-      <div className="flex gap-6">
-        {/* Filter Panel (desktop sidebar + mobile overlay) */}
+      <div className="flex flex-col md:flex-row gap-6">
+        {/* Filter Panel */}
         {showFilter && (
-          <aside className="w-60 flex-shrink-0 hidden md:block">
-            <div className="bg-white rounded-2xl shadow-card p-5 sticky top-20 space-y-6">
+          <aside className="w-full md:w-64 flex-shrink-0">
+            <div className="bg-white rounded-2xl shadow-card p-5 md:sticky md:top-20 space-y-5">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-dark-900">Filters</h3>
-                <button onClick={() => setShowFilter(false)} className="text-dark-400 hover:text-dark-700"><X size={16} /></button>
+                <button
+                  type="button"
+                  onClick={() => setShowFilter(false)}
+                  className="text-dark-400 hover:text-dark-700 md:hidden"
+                  aria-label="Close filters"
+                >
+                  <X size={16} />
+                </button>
               </div>
 
-              {/* Price */}
+              {/* Category */}
               <div>
-                <p className="text-sm font-semibold text-dark-700 mb-3">Price Range</p>
-                <div className="flex gap-2">
-                  <input type="number" value={priceRange[0]} onChange={e => setPriceRange([+e.target.value, priceRange[1]])}
-                    className="input text-xs" placeholder="Min" />
-                  <input type="number" value={priceRange[1]} onChange={e => setPriceRange([priceRange[0], +e.target.value])}
-                    className="input text-xs" placeholder="Max" />
-                </div>
-              </div>
-
-              {/* In stock */}
-              <div>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked={inStockOnly} onChange={e => setInStockOnly(e.target.checked)}
-                    className="w-4 h-4 rounded accent-brand-500" />
-                  <span className="text-sm font-medium text-dark-700">In Stock Only</span>
+                <label htmlFor="filter-category" className="text-sm font-semibold text-dark-700 mb-2 block">
+                  Category
                 </label>
+                <select
+                  id="filter-category"
+                  value={category}
+                  onChange={(e) => updateParams({ category: e.target.value })}
+                  className="input text-sm"
+                >
+                  <option value="">All Categories</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.slug}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
               </div>
+
+              {/* Price Range (Rupees) */}
+              <form onSubmit={applyPriceFilter}>
+                <p className="text-sm font-semibold text-dark-700 mb-2">Price Range (₹)</p>
+                <div className="flex gap-2 mb-2">
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={minInput}
+                    onChange={(e) => setMinInput(e.target.value)}
+                    className="input text-xs"
+                    placeholder="Min ₹"
+                    aria-label="Minimum price in rupees"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={maxInput}
+                    onChange={(e) => setMaxInput(e.target.value)}
+                    className="input text-xs"
+                    placeholder="Max ₹"
+                    aria-label="Maximum price in rupees"
+                  />
+                </div>
+                {priceError && (
+                  <p className="text-xs text-error mb-2" role="alert">{priceError}</p>
+                )}
+                <button
+                  type="submit"
+                  className="w-full btn-primary py-2 text-xs font-bold"
+                >
+                  Apply Price
+                </button>
+              </form>
 
               {/* Reset */}
               <button
-                onClick={() => { setPriceRange([0, 1000]); setInStockOnly(false); }}
+                type="button"
+                onClick={resetAllFilters}
                 className="w-full text-sm text-dark-500 hover:text-dark-900 font-medium py-2 border border-dark-200 rounded-xl transition-colors"
               >
                 Reset Filters
@@ -113,10 +292,11 @@ export default function Search() {
         <div className="flex-1 min-w-0">
           {/* Sort bar */}
           <div className="flex items-center gap-2 mb-5 overflow-x-auto no-scrollbar pb-1">
-            {SORT_OPTIONS.map(opt => (
+            {SORT_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
-                onClick={() => setSort(opt.value)}
+                type="button"
+                onClick={() => updateParams({ sort: opt.value === 'relevance' ? '' : opt.value })}
                 className={`chip flex-shrink-0 ${sort === opt.value ? 'chip-active' : 'chip-inactive'}`}
               >
                 {opt.label}
@@ -127,23 +307,51 @@ export default function Search() {
           {/* Results */}
           {loading ? (
             <ProductGridSkeleton count={12} />
-          ) : filtered.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {filtered.map(p => <ProductCard key={p.id} product={p} />)}
-            </div>
-          ) : query ? (
+          ) : error ? (
+            <ErrorState message={error} onRetry={fetchProducts} />
+          ) : results.length > 0 ? (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {results.map((p) => <ProductCard key={p.id} product={p} />)}
+              </div>
+
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-3 mt-8">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => updateParams({ page: page - 1 }, false)}
+                    className="btn-secondary px-4 py-2 text-sm disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm font-medium text-dark-600">
+                    Page {page} of {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => updateParams({ page: page + 1 }, false)}
+                    className="btn-secondary px-4 py-2 text-sm disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </>
+          ) : hasActiveFilters ? (
             <EmptyState
               type="search"
               title="No products found"
-              subtitle={`We couldn't find any products matching "${query}". Try different keywords.`}
-              actionHref="/"
-              actionLabel="Back to Home"
+              subtitle="No active products matched your current search or filters."
+              actionLabel="Reset Filters"
+              action={resetAllFilters}
             />
           ) : (
             <EmptyState
               type="search"
-              title="Search for products"
-              subtitle="Type something in the search bar above to find products."
+              title="Search or pick a filter"
+              subtitle="Use the search bar above or choose a category and price range to discover products."
             />
           )}
         </div>

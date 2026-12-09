@@ -47,6 +47,7 @@ export function normalizeProduct(p) {
     inStock: stockStatus !== 'Out of Stock' && p.isActive !== false,
     stockStatus,
     availableStock,
+    storeId: p.inventory?.[0]?.storeId || null,
     // Keep category slug for routing
     category: p.category?.slug || p.categoryId || '',
     categoryName: p.category?.name || '',
@@ -93,11 +94,42 @@ export const categoryAPI = {
   },
 };
 
+// Convert user-entered rupee filter values into integer paise at the API boundary.
+// Leaves invalid strings untouched so backend Zod validation rejects them with 400.
+function rupeesToPaiseParam(value) {
+  if (value === undefined || value === null) return undefined;
+  const trimmed = String(value).trim();
+  if (trimmed === '') return undefined;
+  if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) return trimmed;
+  return String(Math.round(Number(trimmed) * 100));
+}
+
+function buildProductQueryParams(params = {}) {
+  const clean = {};
+  if (params.q !== undefined) {
+    const trimmedQ = String(params.q).trim();
+    if (trimmedQ) clean.q = trimmedQ;
+  }
+  if (params.categoryId) clean.categoryId = params.categoryId;
+  if (params.categorySlug) clean.categorySlug = params.categorySlug;
+  if (params.sort) clean.sort = params.sort;
+  if (params.page) clean.page = params.page;
+  if (params.limit) clean.limit = params.limit;
+  if (params.isFeatured !== undefined) clean.isFeatured = params.isFeatured;
+
+  const minPaise = rupeesToPaiseParam(params.minPrice);
+  const maxPaise = rupeesToPaiseParam(params.maxPrice);
+  if (minPaise !== undefined) clean.minPrice = minPaise;
+  if (maxPaise !== undefined) clean.maxPrice = maxPaise;
+
+  return clean;
+}
+
 // ── Product API ───────────────────────────────────────────────
 export const productAPI = {
   // GET /api/products
   getProducts: async (params = {}) => {
-    const res = await apiClient.get('/products', { params });
+    const res = await apiClient.get('/products', { params: buildProductQueryParams(params) });
     const raw = res.data ?? res;
     const products = (raw.products ?? []).map(normalizeProduct);
     return {
@@ -125,15 +157,18 @@ export const productAPI = {
 
   // GET /api/products/search?q=
   search: async (query, params = {}) => {
+    const queryParams = buildProductQueryParams({ ...params, q: query });
     const res = await apiClient.get('/products/search', {
-      params: { q: query, ...params },
+      params: queryParams,
     });
     const raw = res.data ?? res;
     const products = (raw.products ?? []).map(normalizeProduct);
     return {
       products,
       total:    raw.pagination?.total ?? products.length,
-      query:    raw.query ?? query,
+      page:     raw.pagination?.page  ?? 1,
+      totalPages: raw.pagination?.totalPages ?? 1,
+      query:    raw.query ?? (query ? String(query).trim() : ''),
       pagination: raw.pagination,
     };
   },
