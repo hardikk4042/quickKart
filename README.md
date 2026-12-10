@@ -226,7 +226,7 @@ npm run test:int
 | `team-hardik.authUsers.test.js` | Hardik (`hardikk4042`) — Auth & Admin User Management CRUD | 5 |
 | `team-harprabh.catalogFilters.test.js` | Harprabh (`Harprabh-singh`) — Catalog Search, Categories & Filters | 5 |
 | `team-hridayjit.trackingReviews.test.js` | Hridayjit (`HridayjitNanda`) — Order Tracking Transitions & Reviews | 5 |
-| `team-harshvardhan.aiCheckout.test.js` | Harshvardhan (`being-hv`) — Checkout Validation, Pricing & AI Engine | 5 |
+| `team-harshvardhan.aiCheckout.test.js` | Harshvardhanam (`being-hv`) — Checkout Validation, Pricing & AI Engine | 5 |
 | `adminUsers.service.test.js` · `ai.service.test.js` | Admin User Service & AI Suggestions / Smart Search | 11 |
 | `auth.service.test.js` · `authorization.middleware.test.js` | Register/Login OTP, RBAC roles & ownership checks | 26 |
 | `product.service.test.js` · `category.service.test.js` · `addresses.service.test.js` · `users.service.test.js` · `review.service.test.js` · `rateLimit.middleware.test.js` | Catalog, Geocode/Addresses, Profile, Reviews & Rate Limiting | 63 |
