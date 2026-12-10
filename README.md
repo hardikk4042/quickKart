@@ -240,7 +240,7 @@ All customer screens, admin/store portals, backend services, and test suites are
 | **Hardik** | [`@hardikk4042`](https://github.com/hardikk4042) | Authentication, Email OTP & Welcome Mail, RBAC Middleware, Profile Pages, **Admin User Management CRUD** (`/admin/users`, `/api/admin/users`), Security Jest Suites |
 | **Harprabh Singh** | [`@Harprabh-singh`](https://github.com/Harprabh-singh) | Catalog Discovery (`/search`, `/category`, `Home`), Price & Category Filters, Multi-Store Inventory (`AdminProducts`, `AdminCategories`, `AdminInventory`, `AdminStores`) |
 | **Hridayjit Singh Nanda** | [`@HridayjitNanda`](https://github.com/HridayjitNanda) | Live Order Tracking (`OrderTracking.jsx`, `useOrderPolling`), `ProductDetails`, `Wishlist`, Store Manager Portal (`/store/*`), MongoDB Reviews |
-| **Harshvardhan** | [`@being-hv`](https://github.com/being-hv) | AI Engine (`/api/ai/*`), Multi-Option Checkout & Coupon Validation (`/cart`, `/checkout`, `/api/coupons`), Addresses & Geocoding, UI Design System, Live Admin Dashboard, Neon WS Adapter & Vercel Production Deployment |
+| **Harshvardhanam** | [`@being-hv`](https://github.com/being-hv) | AI Engine (`/api/ai/*`), Multi-Option Checkout & Coupon Validation (`/cart`, `/checkout`, `/api/coupons`), Addresses & Geocoding, UI Design System, Live Admin Dashboard, Neon WS Adapter & Vercel Production Deployment |
 
 ---
 
