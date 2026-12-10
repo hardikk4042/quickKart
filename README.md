@@ -1,227 +1,154 @@
-<div align="center">
+# QuickKart: [deployed here](https://quickkart-wine.vercel.app)
 
-# ⚡ QuickKart
+![React](https://img.shields.io/badge/REACT-18+-1F2937?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/VITE-8.2+-1F2937?style=for-the-badge&logo=vite&logoColor=FFD62E)
+![Tailwind CSS](https://img.shields.io/badge/TAILWIND%20CSS-3.4+-0F172A?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8)
+![Node.js](https://img.shields.io/badge/NODE.JS-20+-111827?style=for-the-badge&logo=node.js&logoColor=5FA04E)
+![Express](https://img.shields.io/badge/EXPRESS-4.21+-111827?style=for-the-badge&logo=express&logoColor=FFFFFF)
+![Prisma](https://img.shields.io/badge/PRISMA-7.9+-0F172A?style=for-the-badge&logo=prisma&logoColor=FFFFFF)
+![Neon PostgreSQL](https://img.shields.io/badge/POSTGRESQL-NEON%20WS-0B1120?style=for-the-badge&logo=postgresql&logoColor=60A5FA)
+![Jest](https://img.shields.io/badge/JEST-29.7%20(100%20TESTS)-1F2937?style=for-the-badge&logo=jest&logoColor=C21325)
+![Vercel](https://img.shields.io/badge/VERCEL-LIVE-000000?style=for-the-badge&logo=vercel&logoColor=FFFFFF)
 
-### Everything you need. Delivered fast.
-
-A full-stack, AI-powered quick-commerce platform built with **React + Vite + Tailwind CSS**, **Node.js + Express**, **Neon Serverless PostgreSQL (Prisma 7)**, and **Vercel Serverless Functions** — complete with 12-minute express styling, AI cart & recipe discovery, Email OTP authentication, live order tracking, role-based portals, and Jest automated testing.
-
-[![Live Demo](https://img.shields.io/badge/Live%20on%20Vercel-quickkart--wine.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://quickkart-wine.vercel.app)
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
-[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
-[![PostgreSQL](https://img.shields.io/badge/Neon%20PostgreSQL-Prisma%207-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Jest](https://img.shields.io/badge/Jest-100%20Unit%20Tests-C21325?style=flat-square&logo=jest&logoColor=white)](https://jestjs.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
-
-</div>
+**QuickKart** is a production-ready, full-stack quick-commerce platform engineered for 10–20 minute hyperlocal delivery. The core architecture combines a **Node.js + Express** transactional backend deployed as **Vercel Serverless Functions**, **Neon Serverless PostgreSQL** over WebSockets via **Prisma 7**, **HMAC-SHA256 Email OTP authentication**, a **3-tier AI recommendation and recipe-search engine** (Google Gemini, Hugging Face, and PostgreSQL fallback), and a refined **React + Vite** storefront featuring role-based Admin, Store Manager, and Delivery Partner consoles.
 
 ---
 
-## 🌐 Live Deployment
+## Live Endpoints
 
-- **Production Web App & API:** **[https://quickkart-wine.vercel.app](https://quickkart-wine.vercel.app)**
-- **Health Check:** [`https://quickkart-wine.vercel.app/health`](https://quickkart-wine.vercel.app/health)
-- **GitHub Repository:** [`https://github.com/hardikk4042/quickKart`](https://github.com/hardikk4042/quickKart)
-
----
-
-## 📋 Table of Contents
-
-- [Live Deployment](#-live-deployment)
-- [About the Project](#-about-the-project)
-- [Core Features](#-core-features)
-- [AI Intelligence Architecture](#-ai-intelligence-architecture)
-- [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [API Overview](#-api-overview)
-- [Pages & Routes](#-pages--routes)
-- [Local Setup & Development](#-local-setup--development)
-- [Testing with Jest](#-testing-with-jest)
-- [Team Contribution (4 Members)](#-team-contribution-4-members)
-- [Documentation](#-documentation)
-- [License](#-license)
+| Surface | URL | Notes |
+|---|---|---|
+| **Web Application** | [https://quickkart-wine.vercel.app](https://quickkart-wine.vercel.app) | Editorial storefront, checkout, live tracking, admin & store portals |
+| **API Health Check** | [`https://quickkart-wine.vercel.app/health`](https://quickkart-wine.vercel.app/health) | Returns live serverless Express uptime status |
+| **Source Repository** | [`https://github.com/hardikk4042/quickKart`](https://github.com/hardikk4042/quickKart) | Monorepo (`frontend/`, `backend/`, `api/`, `documentation/`) |
 
 ---
 
-## 🚀 About the Project
+## System Architecture
 
-**QuickKart** is an end-to-end 10–20 minute quick-commerce platform engineered as a monorepo and deployed on **Vercel** (`frontend/dist` + `/api/index.js` Serverless Express handler) backed by **Neon PostgreSQL** via Prisma 7's WebSocket adapter (`@prisma/adapter-neon`).
-
-Every customer screen, admin console, store manager dashboard, and coupon/order flow is backed directly by live database queries and validated server-side APIs — with **zero mock data or placeholder pages**.
-
----
-
-## ✨ Core Features
-
-### 🛍️ Customer Storefront
-- **Editorial Storefront UI:** Pure white aesthetic, high-glow product cards with rotating multi-image previews (`2–3` verified product photos per SKU), and a white circle-out portal transition into product details.
-- **Smarter Discovery (`/search`, `/category/:slug`):**
-  - URL-synced search, parent/subcategory chips, rupee price-range validation, pagination, and multi-criteria sorting (`relevance`, `price_asc`, `price_desc`, `rating`, `discount`).
-  - Live debounced search autocomplete directly from Neon PostgreSQL.
-- **Blinkit-Style Product Details (`/product/:id`):** Centered image gallery, product nutrition & description metadata, stock status, wishlist toggle, and similar-product recommendations.
-- **Smart Cart & Coupons (`/cart`):** Persistent cart state, free-delivery progress bar (`₹399`), live PostgreSQL coupon validation (`WELCOME50`, `SAVE100`, `FREESHIP`, `SAVE20`), and real-time AI pairings.
-- **Multi-Step Secure Checkout (`/checkout`):**
-  - Saved address management (`GET/POST/PATCH/DELETE /api/addresses`) + OpenStreetMap Nominatim reverse/forward geocoding.
-  - Multi-option checkout UI (**UPI**, **Card**, **Wallet**, **Net Banking**, **COD**) in sandbox mode.
-  - Server-side validation: Zod schemas, `idempotencyKey` deduplication, address ownership verification, product price-drift checks, coupon eligibility rules, and atomic SQL inventory reservation (`quantityOnHand - quantityReserved >= qty`).
-- **Live Order Tracking (`/track/:id`):** Auto-polls `GET /api/orders/:id/track` every `6s` with saved `OrderStatusHistory` timestamps (`CONFIRMED → PACKING → READY_FOR_PICKUP → OUT_FOR_DELIVERY → DELIVERED`), dynamic ETA, and assigned delivery partner card.
-
-### 🔐 Authentication & Email Delivery
-- **Email + Password + 6-Digit Email OTP:** Registration (`POST /api/auth/register`) and Login (`POST /api/auth/login`) issue time-limited (`5 min`) HMAC-SHA256 OTP challenges via **Nodemailer + Gmail SMTP** before issuing JWT sessions.
-- **Welcome Email:** Automatically dispatched upon verifying registration OTP.
-- **Security Hardening:** Fixed-window rate limiting on auth & OTP routes, attempt lockout (`5` max attempts), `60s` resend cooldown, and strict Role-Based Access Control (`CUSTOMER`, `ADMIN`, `STORE_MANAGER`, `DELIVERY_PARTNER`).
-
-### 🛡️ Admin Panel (`/admin`)
-All admin modules operate directly against Neon PostgreSQL:
-- **Overview Dashboard (`/admin`):** Live KPI cards (`Total Orders`, `Weekly/Today Revenue`, `Active Users`, `Low Stock Alerts`), 7-day revenue/order chart, category SKU breakdown, and recent orders feed.
-- **Manage Users (`/admin/users`):** Full user directory with search & role filter pills, **Add User**, **Edit Role/Details/Password**, **Active/Suspended Toggle**, and **Delete User** with self-protection guards.
-- **Orders, Products, Categories, Inventory & Stores:** Full catalog, order status lifecycle, stock adjustment, and dark-store management.
-
-### 🏪 Store Manager (`/store`) & 🛵 Delivery Partner (`/delivery`)
-- Store-scoped incoming order queue (`Mark Packing → Ready for Pickup → Out for Delivery → Delivered`), store catalog & stock controls, and rider availability console.
-
----
-
-## 🤖 AI Intelligence Architecture
-
-QuickKart includes purpose-built **non-chatbot AI capabilities** powered by a 3-tier resilient pipeline:
-
-```
-Request ─▶ 1. Google Gemini API (gemini-2.5-flash, 2.5s timeout)
-              │ fallback on quota / network error
-              ▼
-           2. Hugging Face Inference Router
-              │ fallback if unavailable
-              ▼
-           3. PostgreSQL Order Co-Occurrence + Culinary Rules + Keyword Scoring
+```mermaid
+flowchart LR
+    Client["React 18 + Vite 8 + Zustand"] -->|HTTPS /api/*| Edge["Vercel Edge & Rewrites"]
+    Edge -->|Static Assets| SPA["frontend/dist"]
+    Edge -->|API & Health| Fn["api/index.js Serverless Express"]
+    Fn --> Auth["Auth · JWT · Gmail SMTP OTP"]
+    Fn --> Core["Catalog · Cart · Coupons · Checkout"]
+    Fn --> Ops["Admin CRUD · Store Ops · Tracking"]
+    Fn --> AI["AI Service"]
+    AI -->|1. Primary| Gemini["Google Gemini API"]
+    AI -->|2. Secondary| HF["Hugging Face Router"]
+    AI -->|3. Deterministic Fallback| Neon
+    Auth & Core & Ops --> Neon[("Neon PostgreSQL (Prisma 7 WS)")]
+    Fn -.->|Optional Reviews| Mongo[("MongoDB")]
 ```
 
-1. **Smart Cart Suggestions (`POST /api/ai/cart-suggestions`):**
-   - Triggers a non-intrusive *"Goes Well With"* toast when adding an item (e.g., Milk → Bread, Eggs, Butter) and powers the *"Complete Your Basket"* bar in `/cart` while prioritizing items that help unlock free delivery.
-2. **Natural-Language & Recipe Search (`GET /api/ai/search?q=...`):**
-   - Understands meal, recipe, and budget intent (e.g., *"ingredients for pasta"*, *"breakfast combo"*, *"snacks under ₹200"*), extracts structured keywords & rupee caps, and matches active in-stock PostgreSQL SKUs.
+---
+
+## Key Capabilities
+
+### 1. Customer Storefront & Smarter Discovery
+- **Editorial UI & Product Inspection:** Minimalist white surface with glowing multi-image `ProductCard` previews (`2–3` verified product photos per SKU), portal expansion transition, centered Blinkit-style product details, nutrition breakdown, and similar-product recommendations.
+- **URL-Synced Search & Category Filters (`/search`, `/category/:slug`):** Supports parent/subcategory chip selection, validated min/max rupee ranges, sorting (`relevance`, `price_asc`, `price_desc`, `rating`, `discount`), debounced live catalog autocomplete, and pagination.
+- **Persistent Cart & Database Coupons (`/cart`):** Real-time subtotal computation, free-delivery threshold meter (`INR 399`), and live PostgreSQL coupon validation (`WELCOME50`, `SAVE100`, `FREESHIP`, `SAVE20`).
+
+### 2. Non-Chatbot AI Engine (`/api/ai`)
+Built as embedded shopping intelligence rather than a conversational widget:
+- **Smart Cart Pairings (`POST /api/ai/cart-suggestions`):** Triggers contextual *"Goes Well With"* toast additions and the *"Complete Your Basket"* bar on `/cart` (e.g., Milk -> Bread, Eggs, Butter), factoring in basket items and the free-delivery gap.
+- **Natural-Language & Recipe Search (`GET /api/ai/search`):** Parses meal, recipe, and budget intent queries such as *"ingredients for pasta"*, *"breakfast combo"*, or *"snacks under ₹200"* into structured keywords and rupee caps.
+- **Resilient 3-Tier Execution:** Routes primarily to Google Gemini (`2.5s` timeout), falls back to Hugging Face Inference if unavailable, and falls back deterministically to PostgreSQL order co-occurrence + culinary pairing rules so requests never stall.
+
+### 3. Authentication, Email OTP & Security
+- **Two-Step Verification (`POST /api/auth/register`, `/login`, `/verify-otp`, `/resend-otp`):** Credentials are verified with `bcryptjs`, followed by a `6-digit` HMAC-SHA256 Email OTP challenge (`5 min` expiry, max `5` attempts, `60s` resend cooldown) dispatched via **Nodemailer + Gmail SMTP**.
+- **Welcome Email:** Dispatched automatically upon verifying a new account's registration OTP.
+- **RBAC & Rate Limiting:** Fixed-window rate limiters on auth/OTP routes and strict role authorization (`CUSTOMER`, `ADMIN`, `STORE_MANAGER`, `DELIVERY_PARTNER`) across client and server routes.
+
+### 4. Transactional Checkout & Live Order Progress
+- **Multi-Option Sandbox Payment Suite (`/checkout`):** Supports **UPI**, **Card**, **Wallet**, **Net Banking**, and **COD**, paired with saved address CRUD and OpenStreetMap Nominatim geocoding.
+- **Server-Side Order Validation (`POST /api/orders`):** Enforces Zod schema validation, `idempotencyKey` deduplication before stock touch, address ownership verification, active-item & unit-price drift checks, server-recomputed totals, and atomic SQL inventory reservation (`quantityOnHand - quantityReserved >= qty`) inside a single Prisma transaction.
+- **Live Order Tracking (`/track/:id`):** Auto-polls `GET /api/orders/:id/track` every `6s` while active, displaying timestamped `OrderStatusHistory` transitions (`CONFIRMED -> PACKING -> READY_FOR_PICKUP -> OUT_FOR_DELIVERY -> DELIVERED`), dynamic ETA, and assigned rider details.
+
+### 5. Database-Backed Admin, Store & Delivery Portals
+Every operational module is wired directly to Neon PostgreSQL with zero placeholder screens or mock datasets:
+- **Admin Dashboard (`/admin`):** Real-time KPIs, 7-day revenue & order volume chart, category SKU breakdown, and live recent orders feed (`GET /api/admin/dashboard`).
+- **Admin User Management (`/admin/users`):** Full **List, Search, Role Filter, Add, Update, Suspend/Activate, and Delete** workflows (`GET/POST/PATCH/DELETE /api/admin/users`) with self-account deletion guards.
+- **Catalog, Store & Delivery Operations:** Order lifecycle controls (`/admin/orders`, `/store/orders`), store-scoped inventory adjustments (`/admin/inventory`, `/store/inventory`), category/store CRUD, and rider availability console (`/delivery`).
 
 ---
 
-## 🛠 Tech Stack
+## Tech Stack
 
 | Layer | Technologies |
 |---|---|
-| **Frontend** | React 18, Vite 8, Tailwind CSS v3, React Router v6, Zustand, Axios, Lucide React, Recharts, react-hot-toast, canvas-confetti |
-| **Backend** | Node.js, Express 4, Zod, JWT (`jsonwebtoken`), `bcryptjs`, `helmet`, `morgan`, Nodemailer (Gmail SMTP) |
-| **Database & ORM** | Neon Serverless PostgreSQL + Prisma 7 (`@prisma/adapter-neon` WebSockets), MongoDB + Mongoose (reviews module) |
-| **AI Providers** | Google Gemini API, Hugging Face Inference API, PostgreSQL deterministic & co-purchase fallback |
-| **Testing** | Jest 29 (`10` unit suites / `100` tests) + Supertest integration tests |
-| **Hosting & CI** | Vercel (`vercel.json` + `api/index.js` Serverless Entry) & GitHub Actions |
+| **Frontend** | React 18, Vite 8.2, Tailwind CSS 3.4, React Router 7, Zustand 5, Axios, Recharts 3, Lucide React, react-hot-toast, canvas-confetti |
+| **Backend** | Node.js 20+, Express 4.21, Zod 3, JSON Web Token (`jsonwebtoken`), `bcryptjs`, `helmet`, `morgan`, Nodemailer 10 |
+| **Database & ORM** | Neon Serverless PostgreSQL + Prisma 7.9 (`@prisma/adapter-neon` over WebSockets), MongoDB + Mongoose 9 (post-delivery reviews) |
+| **AI Providers** | Google Gemini API, Hugging Face Inference Router, PostgreSQL order co-purchase & rule fallback |
+| **Testing & Tooling** | Jest 29.7, Supertest 7.1, Vercel CLI (`vercel.json` + `api/index.js`) |
 
 ---
 
-## 📁 Project Structure
+## Repository Structure
 
-```
+```text
 quickKart/
 ├── api/
-│   └── index.js                     # Vercel Serverless Function entry wrapping Express app
+│   └── index.js                     # Vercel Serverless entry wrapping Express app
 ├── backend/
 │   ├── prisma/
-│   │   ├── schema.prisma            # Complete PostgreSQL relational schema (15+ models)
-│   │   └── seed.js                  # Catalog, stores, inventory & role accounts seed
+│   │   ├── schema.prisma            # Relational PostgreSQL schema (Users, Orders, Inventory, Coupons, etc.)
+│   │   └── seed.js                  # Catalog, dark stores, inventory & role accounts seed
 │   ├── src/
-│   │   ├── config/                  # env, Neon Prisma client, MongoDB, logger
-│   │   ├── middleware/              # authenticate, authorize RBAC, validate (Zod), rateLimit, error
+│   │   ├── config/                  # env, Neon WebSocket Prisma singleton, MongoDB, logger
+│   │   ├── middleware/              # authenticate, authorize RBAC, Zod validate, rateLimit, error handler
 │   │   └── modules/
-│   │       ├── admin/               # Dashboard live metrics & Admin Users CRUD
-│   │       ├── addresses/           # Saved addresses + OpenStreetMap Nominatim geocoding
+│   │       ├── admin/               # Live dashboard aggregations & Admin Users CRUD
+│   │       ├── addresses/           # Saved addresses & Nominatim reverse/forward geocoding
 │   │       ├── ai/                  # Gemini -> Hugging Face -> PostgreSQL AI engine
-│   │       ├── auth/                # Register, Login, Email OTP, Welcome Mail, JWT
-│   │       ├── categories/          # Category hierarchy & slug lookup
-│   │       ├── coupons/             # Active coupon listing & server validation
+│   │       ├── auth/                # Register, Login, Email OTP, Welcome Mail & JWT issuance
+│   │       ├── categories/          # Category hierarchy & slug queries
+│   │       ├── coupons/             # Coupon listing & checkout validation
 │   │       ├── delivery/            # Delivery partner routes
-│   │       ├── inventory/           # Multi-store stock tracking & adjustments
-│   │       ├── orders/              # Transactional checkout, idempotency & status history
-│   │       ├── products/            # Catalog CRUD, filtering, sorting & search
-│   │       ├── reviews/             # MongoDB post-delivery product reviews
-│   │       ├── storeManager/        # Store-scoped fulfillment & inventory APIs
+│   │       ├── inventory/           # Multi-store stock tracking & optimistic updates
+│   │       ├── orders/              # Idempotent transactional checkout & tracking lifecycle
+│   │       ├── products/            # Catalog CRUD, multi-filter search & similar items
+│   │       ├── reviews/             # MongoDB customer reviews API
+│   │       ├── storeManager/        # Store-scoped fulfillment & stock APIs
 │   │       ├── stores/              # Dark store management
-│   │       └── users/               # Authenticated customer profile APIs
+│   │       └── users/               # Authenticated user profile endpoints
 │   └── tests/
-│       ├── unit/                    # 10 Jest unit suites (100 passing tests)
-│       └── integration/             # Supertest API route suites
+│       ├── unit/                    # 10 Jest unit test suites (100 tests)
+│       └── integration/             # Supertest HTTP + PostgreSQL integration suites
 ├── frontend/
 │   └── src/
 │       ├── admin/                   # AdminLayout, AdminDashboard, AdminUsers, Orders, Products, Categories, Inventory, Stores
-│       ├── components/              # Navbar, BottomNav, SearchBar, ProductCard, ProductPortalOverlay, CartSuggestionsToast, etc.
+│       ├── components/              # Navbar, BottomNav, SearchBar, ProductCard, ProductPortalOverlay, CartSuggestionsToast
 │       ├── delivery/                # DeliveryDashboard
-│       ├── hooks/                   # useAuth, useCart, useSocket (6s order polling)
-│       ├── pages/                   # Home, Search, CategoryListPage, CategoryPage, ProductDetails, Cart, Checkout, OrderTracking, Orders, Account, Login, Register, etc.
-│       ├── routes/                  # ProtectedRoute (role-guarded)
-│       ├── services/                # Modular Axios API clients
-│       ├── store/                   # Zustand stores (auth, cart, wishlist, location, ui)
+│       ├── hooks/                   # useAuth, useCart, useSocket (6s polling hook)
+│       ├── pages/                   # Home, Search, CategoryListPage, CategoryPage, ProductDetails, Cart, Checkout, OrderTracking, Orders, Account, Login, Register
+│       ├── routes/                  # Role-protected router guards
+│       ├── services/                # Axios service clients (/api/*)
+│       ├── store/                   # Zustand global state (auth, cart, wishlist, location, ui)
 │       └── storeManager/            # StoreLayout, StoreDashboard, StoreOrders, StoreProducts, StoreInventory
 ├── documentation/
-│   ├── QuickKart.pptx               # Final Project Presentation
-│   ├── TEAM_CONTRIBUTION.md         # 4-member ownership breakdown across every page & module
-│   ├── FINALE_SIGNOFF.md            # Release verification sign-off
+│   ├── QuickKart.pptx               # Project presentation deck
+│   ├── TEAM_CONTRIBUTION.md         # 4-member ownership breakdown across every page & API
+│   ├── FINALE_SIGNOFF.md            # Release sign-off log
 │   └── README.md
-├── docs/                            # Engineering architecture, API & DB reference notes
-├── docker/                          # Docker Compose & Prometheus config
-├── package.json                     # Root test & build shortcuts
-└── vercel.json                      # Vercel SPA rewrite + /api serverless routing config
+├── docs/                            # Technical reference notes
+├── package.json                     # Root convenience scripts (test, test:unit, test:int, build)
+└── vercel.json                      # Vercel build, output & /api routing rules
 ```
 
 ---
 
-## 🔌 API Overview
-
-| Prefix | Highlights |
-|---|---|
-| `GET /health` | Service health check |
-| `/api/auth/*` | `register`, `login`, `verify-otp`, `resend-otp`, `me` |
-| `/api/products/*` | List, filter (`categorySlug`, `minPrice`, `maxPrice`, `sort`), search, similar items |
-| `/api/categories/*` | Active category tree, slug metadata & admin CRUD |
-| `/api/ai/*` | `POST /cart-suggestions`, `GET /search` |
-| `/api/coupons/*` | `GET /` active DB coupons, `POST /validate` |
-| `/api/addresses/*` | User address CRUD, default switch, reverse/forward geocoding |
-| `/api/orders/*` | Idempotent transactional checkout, `/orders/:id/track`, status updates |
-| `/api/admin/*` | `GET /dashboard`, `GET/POST/PATCH/DELETE /users`, `GET/PATCH /orders` |
-| `/api/store/*` | Store Manager orders, products & stock controls |
-| `/api/reviews/*` | Post-delivery customer reviews (MongoDB) |
-
----
-
-## 📄 Pages & Routes
-
-| Route | View | Access |
-|---|---|---|
-| `/` | Editorial Home Storefront | Public |
-| `/search` | Catalog Search, Price/Category Filters & AI Recipe Search | Public |
-| `/category` · `/category/:slug` | Categories & Subcategory Filtering | Public |
-| `/product/:id` | Blinkit-style Product Details & Nutrition View | Public |
-| `/cart` | Shopping Cart, Live Coupons & AI Basket Suggestions | Public |
-| `/wishlist` | Saved Wishlist | Public |
-| `/login` · `/register` | Auth + 6-Digit Email OTP Verification | Public |
-| `/checkout` | Address, Multi-Option Payment & Order Review | Authenticated |
-| `/order-confirmed/:id` | Confirmation Summary | Authenticated |
-| `/orders` · `/orders/:id` · `/track/:id` | Order History, Details & 6s Live Status Tracking | Authenticated |
-| `/account` · `/account/edit` · `/account/addresses` | Profile & Saved Addresses | Authenticated |
-| `/notifications` · `/review/:orderId` | Order Alerts & Post-Delivery Review | Authenticated |
-| `/admin` · `/admin/users` · `/admin/orders` · `/admin/products` · `/admin/categories` · `/admin/inventory` · `/admin/stores` | Admin HQ Portal (100% Live DB) | `ADMIN` |
-| `/store` · `/store/orders` · `/store/products` · `/store/inventory` | Store Manager Portal | `STORE_MANAGER` |
-| `/delivery` | Delivery Partner Console | `DELIVERY_PARTNER` |
-
----
-
-## 🏁 Local Setup & Development
+## Local Development Setup
 
 ### Prerequisites
-- **Node.js `20.x` / `22.x`** and **npm**
-- A **Neon PostgreSQL** connection string (`DATABASE_URL`)
-- Gmail SMTP credentials (16-char App Password) for Email OTP & Welcome emails
-- Optional: `GEMINI_API_KEY` and `HF_API_KEY` (AI engine automatically falls back to PostgreSQL if omitted)
+- **Node.js `>= 20.x`** (`20.x` or `22.x` recommended for Prisma 7) and **npm**
+- A **Neon PostgreSQL** database URL (`DATABASE_URL`)
+- Gmail SMTP App Password for sending registration welcome emails and 6-digit login OTPs
 
-### 1. Clone & Configure Backend
+### 1. Backend API
 
 ```bash
 git clone https://github.com/hardikk4042/quickKart.git
@@ -229,7 +156,7 @@ cd quickKart/backend
 npm install
 ```
 
-Create `backend/.env` with:
+Create `backend/.env`:
 
 ```env
 PORT=3000
@@ -237,7 +164,7 @@ NODE_ENV="development"
 CORS_ORIGIN="http://localhost:5173"
 
 DATABASE_URL="postgresql://<user>:<password>@<neon-host>/neondb?sslmode=require"
-JWT_SECRET="<your-jwt-secret>"
+JWT_SECRET="<strong-jwt-secret>"
 JWT_EXPIRES_IN="7d"
 
 OTP_DIGEST_KEY="<long-random-hmac-secret>"
@@ -248,86 +175,84 @@ SMTP_USER="<your-email@gmail.com>"
 SMTP_PASS="<gmail-16-char-app-password>"
 SMTP_FROM="QuickKart <your-email@gmail.com>"
 
-# Optional AI keys (PostgreSQL fallback active automatically if unset)
-GEMINI_API_KEY="<your-gemini-key>"
+# Optional AI keys (falls back automatically to PostgreSQL rules if omitted)
+GEMINI_API_KEY="<your-gemini-api-key>"
 GEMINI_MODEL="gemini-2.5-flash"
 HF_API_KEY="<your-huggingface-token>"
 ```
 
-Generate Prisma client & start the API server:
+Generate the Prisma client and start the backend:
 
 ```bash
 npx prisma generate
-npm run dev          # Starts Express API on http://localhost:3000
+npm run dev
 ```
 
-### 2. Configure & Run Frontend
+### 2. Frontend Client
 
-In a second terminal:
+In a separate terminal:
 
 ```bash
 cd quickKart/frontend
 npm install
-npm run dev          # Starts Vite dev server on http://localhost:5173
+npm run dev
 ```
 
-*(The Vite dev server automatically proxies `/api` requests to `http://localhost:3000`, or you can set `VITE_API_URL` in `frontend/.env`.)*
+Open **`http://localhost:5173`**. Vite proxies `/api` traffic to `http://localhost:3000` during local development.
 
 ---
 
-## 🧪 Testing with Jest
+## Automated Testing (Jest)
 
-Run the full unit test suite from either the **`quickKart/` root** or **`quickKart/backend/`**:
+Unit and integration suites can be executed from the **`quickKart/` root** or inside **`quickKart/backend/`**:
 
 ```bash
-# Run all 10 Jest unit suites (100 tests)
+# Run all 10 unit suites (100 tests)
 npm run test:unit
 
-# Or run a targeted Jest suite inside backend/
+# Run targeted Jest suites
 cd backend
 npx jest tests/unit/adminUsers.service.test.js
 npx jest tests/unit/ai.service.test.js
 npx jest tests/unit/auth.service.test.js
+
+# Run Supertest route integration suites
+npm run test:int
 ```
 
-### Test Coverage Highlights
-- `tests/unit/adminUsers.service.test.js` — 6 cases covering Admin User List, Create, Duplicate Conflict, Update, Delete & Self-Delete Guard
-- `tests/unit/ai.service.test.js` — 5 cases covering Gemini primary response, PostgreSQL pairing fallback, pasta recipe intent, rupee budget cap & empty-query handling
-- `tests/unit/auth.service.test.js` — Register/Login OTP generation, Welcome email trigger, attempt limits, expiry & cooldown enforcement
-- `tests/unit/authorization.middleware.test.js`, `addresses.service.test.js`, `category.service.test.js`, `product.service.test.js`, `users.service.test.js`, `review.service.test.js`, `rateLimit.middleware.test.js`
-- `tests/integration/*.test.js` — Supertest HTTP + PostgreSQL route integration tests (`npm run test:int`)
-
----
-
-## 👥 Team Contribution (4 Members)
-
-Every frontend page, backend module, and test suite is assigned across our 4-person team (full breakdown in [`documentation/TEAM_CONTRIBUTION.md`](documentation/TEAM_CONTRIBUTION.md)):
-
-| Member | GitHub ID | Owned Modules & Pages |
+| Suite | Coverage Focus | Cases |
 |---|---|---|
-| **Hardik** | `hardikk4042` | Auth, Email OTP & Welcome Mail (`mail.service.js`), RBAC Middleware, Profile (`Account`, `EditProfilePage`), Admin **Manage Users CRUD** (`AdminUsers.jsx`, `/api/admin/users`), Security Jest Suites |
-| **Harprabh Singh** | `Harprabh-singh` | Catalog Discovery (`Home`, `Search`, `CategoryListPage`, `CategoryPage`), Price/Category Filtering, Inventory Sync (`AdminProducts`, `AdminCategories`, `AdminInventory`, `AdminStores`), Catalog Jest Suites |
-| **Hridayjit Singh Nanda** | `HridayjitNanda` | Live Order Tracking (`OrderTracking.jsx`, `Orders`, `OrderDetails`, `useOrderPolling`), `ProductDetails`, Wishlist, Store Manager Portal (`StoreDashboard`, `StoreOrders`, `StoreInventory`), MongoDB Reviews |
-| **Harshvardhan** | `being-hv` | AI Engine (`/api/ai/*`, Cart Toast & Smart Search), Multi-Option Checkout & Coupon Validation (`/cart`, `/checkout`, `/api/coupons`), Addresses & Geocoding, UI Design System, Live Admin Dashboard, Neon Adapter & Vercel Production Deployment |
+| `adminUsers.service.test.js` | List, Add, Duplicate Conflict, Update, Delete & Self-Delete Guard | 6 |
+| `ai.service.test.js` | Gemini primary response, PostgreSQL pairings, recipe intent & budget cap | 5 |
+| `auth.service.test.js` | Register/Login OTP lifecycle, welcome email, lockout & resend cooldown | 14 |
+| `authorization.middleware.test.js` | RBAC roles (`ADMIN`, `STORE_MANAGER`, `CUSTOMER`) & ownership checks | 12 |
+| `product.service.test.js` | Catalog filters, search pagination, role-scoped mutations & slugging | 30 |
+| `category.service.test.js` · `addresses.service.test.js` · `users.service.test.js` · `review.service.test.js` · `rateLimit.middleware.test.js` | Category, Geocode/Addresses, Profile, Reviews & Rate Limiting | 33 |
 
 ---
 
-## 📚 Documentation
+## Team Contribution
+
+All customer screens, admin/store portals, backend services, and test suites are distributed across our 4-member team (details in [`documentation/TEAM_CONTRIBUTION.md`](documentation/TEAM_CONTRIBUTION.md)):
+
+| Member | GitHub | Core Ownership |
+|---|---|---|
+| **Hardik** | [`@hardikk4042`](https://github.com/hardikk4042) | Authentication, Email OTP & Welcome Mail, RBAC Middleware, Profile Pages, **Admin User Management CRUD** (`/admin/users`, `/api/admin/users`), Security Jest Suites |
+| **Harprabh Singh** | [`@Harprabh-singh`](https://github.com/Harprabh-singh) | Catalog Discovery (`/search`, `/category`, `Home`), Price & Category Filters, Multi-Store Inventory (`AdminProducts`, `AdminCategories`, `AdminInventory`, `AdminStores`) |
+| **Hridayjit Singh Nanda** | [`@HridayjitNanda`](https://github.com/HridayjitNanda) | Live Order Tracking (`OrderTracking.jsx`, `useOrderPolling`), `ProductDetails`, `Wishlist`, Store Manager Portal (`/store/*`), MongoDB Reviews |
+| **Harshvardhan** | [`@being-hv`](https://github.com/being-hv) | AI Engine (`/api/ai/*`), Multi-Option Checkout & Coupon Validation (`/cart`, `/checkout`, `/api/coupons`), Addresses & Geocoding, UI Design System, Live Admin Dashboard, Neon WS Adapter & Vercel Production Deployment |
+
+---
+
+## Documentation
 
 - **Presentation Deck:** [`documentation/QuickKart.pptx`](documentation/QuickKart.pptx)
 - **Team Contribution Matrix:** [`documentation/TEAM_CONTRIBUTION.md`](documentation/TEAM_CONTRIBUTION.md)
-- **Architecture & PRD:** [`architecture(1) (1).md`](architecture(1)%20(1).md) · [`prd(1).md`](prd(1).md) · [`docs/`](docs/README.md)
+- **Architecture Specification:** [`architecture(1) (1).md`](architecture(1)%20(1).md)
+- **Product Requirements Document:** [`prd(1).md`](prd(1).md)
 
 ---
 
-## 📝 License
+## License
 
-Licensed under the **MIT License**.
-
-<div align="center">
-
-⚡ **QuickKart** — Built by **Hardik**, **Harprabh Singh**, **Hridayjit Singh Nanda**, and **Harshvardhan**
-
-Live at **[https://quickkart-wine.vercel.app](https://quickkart-wine.vercel.app)**
-
-</div>
+Released under the **MIT License**.
