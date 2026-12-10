@@ -1329,3 +1329,4 @@ The project is not merely a Blinkit clone. Its primary purpose is to demonstrate
 - Testing.
 - DevOps.
 - Observability.
+

@@ -1485,3 +1485,4 @@ Grafana → Monitoring
 ```
 
 This architecture should be treated as the **technical blueprint for QuickKart**. The implementation should progress from the modular monolith toward distributed components only when each added technology solves a real problem.
+
