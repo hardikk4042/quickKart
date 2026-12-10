@@ -10,7 +10,6 @@ import useAuthStore from '@store/authStore';
 import useLocationStore from '@store/locationStore';
 import useUiStore from '@store/uiStore';
 import SearchBar from '@components/common/SearchBar';
-import { mockNotifications } from '@data/notifications';
 
 export default function Navbar() {
   const itemCount      = useCartStore(s => s.items.reduce((acc, item) => acc + item.quantity, 0));
@@ -26,7 +25,7 @@ export default function Navbar() {
 
   const navigate = useNavigate();
   const loc      = useLocation();
-  const unread   = mockNotifications.filter(n => !n.read).length;
+  const unread   = 0;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);

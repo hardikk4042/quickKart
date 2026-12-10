@@ -47,12 +47,12 @@ const PAYMENT_METHODS = [
     label: 'Credit / Debit Card',
     badge: 'SIMULATED',
     icon: CreditCard,
-    sub: 'Visa, Mastercard, RuPay with instant demo auth',
+    sub: 'Visa, Mastercard, RuPay with instant test auth',
   },
   {
     id: 'WALLET',
     label: 'QuickKart Pay & Wallets',
-    badge: '₹2,500 DEMO',
+    badge: '₹2,500 BALANCE',
     icon: Wallet,
     sub: 'QuickKart Credits, Amazon Pay, Paytm Wallet',
   },
@@ -294,7 +294,7 @@ export default function Checkout() {
               SIMULATED GATEWAY
             </p>
             <h3 className="font-display text-xl font-bold mb-1">Authorizing {payMethod} Payment</h3>
-            <p className="text-xs text-white/60">Testing demo flow for ₹{total} — no real money charged.</p>
+            <p className="text-xs text-white/60">Verifying sandbox authorization for ₹{total} — no real charge.</p>
           </div>
         </div>
       )}
@@ -444,7 +444,7 @@ export default function Checkout() {
                   <CreditCard size={19} className="text-brand-600" /> Payment Method
                 </h2>
                 <span className="font-mono-num text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                  DEMO / SIMULATED MODE
+                  SANDBOX PAYMENT MODE
                 </span>
               </div>
 
@@ -520,7 +520,7 @@ export default function Checkout() {
                           <div className="rounded-2xl bg-gradient-to-br from-[#0D0D0D] via-neutral-800 to-neutral-900 text-white p-4 relative overflow-hidden">
                             <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-[#C7F249]/20 blur-2xl" />
                             <div className="flex items-center justify-between text-[10px] font-mono-num text-white/60 mb-4">
-                              <span>VIRTUAL DEMO CARD</span>
+                              <span>VIRTUAL TEST CARD</span>
                               <span className="text-[#C7F249] font-bold">VISA</span>
                             </div>
                             <p className="font-mono-num text-base sm:text-lg tracking-widest font-bold mb-4">
@@ -726,7 +726,7 @@ export default function Checkout() {
             </div>
             <div className="flex items-center gap-2 mt-4 bg-white/[0.08] border border-white/10 rounded-2xl px-3.5 py-2.5">
               <ShieldCheck size={14} className="text-[#C7F249]" />
-              <span className="text-xs text-white/80 font-medium">12–20 min express drop · Simulated Demo Checkout</span>
+              <span className="text-xs text-white/80 font-medium">12–20 min express drop · Encrypted Test Checkout</span>
             </div>
           </div>
         </div>

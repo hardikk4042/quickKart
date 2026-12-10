@@ -14,11 +14,7 @@ const NAV = [
   { to: '/admin/categories',   icon: Grid3x3,         label: 'Categories'       },
   { to: '/admin/users',        icon: Users,           label: 'Users'            },
   { to: '/admin/inventory',    icon: Layers,          label: 'Inventory'        },
-  { to: '/admin/coupons',      icon: Tag,             label: 'Coupons'          },
   { to: '/admin/stores',       icon: Store,           label: 'Stores'           },
-  { to: '/admin/delivery',     icon: Truck,           label: 'Delivery'         },
-  { to: '/admin/analytics',    icon: BarChart2,       label: 'Analytics'        },
-  { to: '/admin/settings',     icon: Settings,        label: 'Settings'         },
 ];
 
 export default function AdminLayout() {

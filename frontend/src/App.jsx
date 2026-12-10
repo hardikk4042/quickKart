@@ -44,7 +44,7 @@ import AdminOrders      from '@/admin/AdminOrders';
 import AdminStores      from '@/admin/AdminStores';
 import AdminCategories  from '@/admin/AdminCategories';
 import AdminInventory   from '@/admin/AdminInventory';
-import AdminPlaceholder from '@/admin/AdminPlaceholder';
+import AdminUsers       from '@/admin/AdminUsers';
 
 // Store Manager
 import StoreLayout    from '@/storeManager/StoreLayout';
@@ -139,13 +139,9 @@ function AppRoutes() {
         <Route path="products"   element={<AdminProducts />} />
         <Route path="orders"     element={<AdminOrders />} />
         <Route path="categories" element={<AdminCategories />} />
-        <Route path="users"      element={<AdminPlaceholder title="Users"         icon="👥" />} />
+        <Route path="users"      element={<AdminUsers />} />
         <Route path="inventory"  element={<AdminInventory />} />
-        <Route path="coupons"    element={<AdminPlaceholder title="Coupons"       icon="🏷️" />} />
         <Route path="stores"     element={<AdminStores />} />
-        <Route path="delivery"   element={<AdminPlaceholder title="Delivery Partners" icon="🛵" />} />
-        <Route path="analytics"  element={<AdminPlaceholder title="Analytics"     icon="📊" />} />
-        <Route path="settings"   element={<AdminPlaceholder title="Settings"      icon="⚙️" />} />
       </Route>
 
       {/* ── Store Manager Routes ────────────────────── */}

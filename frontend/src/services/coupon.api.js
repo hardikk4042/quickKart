@@ -1,8 +1,13 @@
 // src/services/coupon.api.js
-import { validateCoupon, coupons } from '@data/coupons';
-const delay = (ms = 400) => new Promise(r => setTimeout(r, ms));
+import api from './api';
 
 export const couponAPI = {
-  validate:     async (code, total) => { await delay(); return validateCoupon(code, total); },
-  getAvailable: async ()            => { await delay(300); return coupons.filter(c => c.isActive); },
+  validate: async (code, cartTotal) => {
+    const res = await api.post('/coupons/validate', { code, cartTotal });
+    return res.data;
+  },
+  getAvailable: async () => {
+    const res = await api.get('/coupons');
+    return res.data.coupons || [];
+  },
 };

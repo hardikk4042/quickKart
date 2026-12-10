@@ -160,8 +160,12 @@ export default function StoreInventory() {
                   <tr key={item.id} className="hover:bg-dark-50/50">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-dark-100 overflow-hidden flex-shrink-0">
-                          <img src={item.product?.images?.[0] || 'https://via.placeholder.com/150'} alt={item.product?.name} className="w-full h-full object-cover" />
+                        <div className="w-10 h-10 rounded-lg bg-dark-100 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                          {item.product?.images?.[0] ? (
+                            <img src={item.product.images[0]} alt={item.product?.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <Package size={16} className="text-dark-400" />
+                          )}
                         </div>
                         <div>
                           <p className="font-semibold text-dark-900">{item.product?.name}</p>

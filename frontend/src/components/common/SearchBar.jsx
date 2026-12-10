@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Search, X, Clock, TrendingUp, Sparkles } from 'lucide-react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { products } from '@data/products';
+import { productAPI } from '@services/product.api';
 
 const POPULAR = ['milk', 'bread', 'eggs', 'chips', 'maggi', 'coffee'];
 const AI_PROMPTS = ['breakfast combo', 'ingredients for pasta', 'snacks under ₹200', 'chai time'];
@@ -10,6 +10,7 @@ const AI_PROMPTS = ['breakfast combo', 'ingredients for pasta', 'snacks under �
 export default function SearchBar({ className = '', autoFocus = false }) {
   const [query, setQuery]     = useState('');
   const [focused, setFocused] = useState(false);
+  const [suggestions, setSuggestions] = useState([]);
   const [recents, setRecents] = useState(() => {
     try { return JSON.parse(localStorage.getItem('qk_recents') || '[]'); } catch { return []; }
   });
@@ -24,11 +25,27 @@ export default function SearchBar({ className = '', autoFocus = false }) {
     }
   }, [location.pathname, searchParams]);
 
-  const suggestions = query.length > 1
-    ? products
-        .filter(p => p.name.toLowerCase().includes(query.toLowerCase()) || p.tags.some(t => t.includes(query.toLowerCase())))
-        .slice(0, 5)
-    : [];
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(() => {
+      productAPI.search(trimmed, { limit: 5 })
+        .then((res) => {
+          if (active) setSuggestions(res?.products || []);
+        })
+        .catch(() => {
+          if (active) setSuggestions([]);
+        });
+    }, 180);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
   useEffect(() => { if (autoFocus) inputRef.current?.focus(); }, [autoFocus]);
 
@@ -135,10 +152,10 @@ export default function SearchBar({ className = '', autoFocus = false }) {
                   onClick={() => handleSuggestion(p.name)}
                   className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-dark-50 text-left transition-colors"
                 >
-                  <img src={p.image} alt="" className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
+                  <img src={p.image || p.images?.[0]} alt={p.name} className="w-8 h-8 rounded-lg object-cover flex-shrink-0" />
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-dark-900 truncate">{p.name}</p>
-                    <p className="text-xs text-dark-400">{p.weight} · ₹{p.price}</p>
+                    <p className="text-xs text-dark-400">{p.unit || p.weight} · ₹{p.price}</p>
                   </div>
                 </button>
               ))}
