@@ -11,11 +11,14 @@
 const { Router } = require('express');
 const { reviewController } = require('./review.controller');
 const { authenticate } = require('../../middleware/auth.middleware');
-const { isMongoConnected } = require('../../config/mongodb');
+const { connectMongoDB, isMongoConnected } = require('../../config/mongodb');
 
 const router = Router();
 
-router.use((_req, res, next) => {
+router.use(async (_req, res, next) => {
+  if (!isMongoConnected()) {
+    await connectMongoDB();
+  }
   if (!isMongoConnected()) {
     return res.status(503).json({
       success: false,
