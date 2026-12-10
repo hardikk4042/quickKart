@@ -49,3 +49,4 @@ coverage/
 docker/data/
 .vercel
 .env*
+
