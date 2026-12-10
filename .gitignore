@@ -47,3 +47,5 @@ coverage/
 
 # ─── Docker Volumes ───────────────────────────────────
 docker/data/
+.vercel
+.env*

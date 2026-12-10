@@ -37,9 +37,15 @@ export default function OrderConfirmation() {
         <CheckCircle size={48} className="text-green-500" />
       </div>
 
-      <h1 className="text-3xl font-extrabold text-dark-900 mb-2">Order Confirmed! 🎉</h1>
-      <p className="text-dark-500 mb-2">Your Cash on Delivery order has been placed successfully.</p>
-      <div className="inline-block bg-dark-100 text-dark-600 font-mono font-bold text-sm px-4 py-2 rounded-xl mb-8">
+      <h1 className="font-display text-3xl font-bold text-dark-900 mb-2">
+        Order <span className="font-serif-italic font-normal text-4xl text-dark-700">Confirmed!</span> 🎉
+      </h1>
+      <p className="text-dark-500 mb-2">
+        {order.payment?.method === 'COD'
+          ? 'Your Cash on Delivery order has been placed successfully.'
+          : `Paid via ${order.payment?.method} (Simulated) — your express drop is confirmed!`}
+      </p>
+      <div className="inline-block bg-[#0D0D0D] text-[#C7F249] font-mono-num font-bold text-sm px-4 py-2 rounded-full mb-8">
         #{order.orderNumber}
       </div>
 

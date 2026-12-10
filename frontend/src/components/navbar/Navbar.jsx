@@ -14,6 +14,7 @@ import { mockNotifications } from '@data/notifications';
 
 export default function Navbar() {
   const itemCount      = useCartStore(s => s.items.reduce((acc, item) => acc + item.quantity, 0));
+  const cartSubtotal   = useCartStore(s => s.items.reduce((acc, item) => acc + item.price * item.quantity, 0));
   const wishCount      = useWishlistStore(s => s.items.length);
   const { isLoggedIn, user } = useAuthStore();
   const { selectedAddress }  = useLocationStore();
@@ -44,29 +45,43 @@ export default function Navbar() {
 
   return (
     <>
-      <header className={`sticky top-0 z-40 bg-white transition-shadow duration-200 ${scrolled ? 'shadow-nav' : 'border-b border-dark-50'}`}>
+      {/* Sassy editorial top strip */}
+      <div className="bg-[#0D0D0D] text-white text-[11px] font-medium py-1.5 px-4 text-center flex items-center justify-center gap-3">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#C7F249] animate-pulse" />
+          <span className="font-mono-num tracking-tight text-[#C7F249] font-bold">12 MIN DROP</span>
+        </span>
+        <span className="text-white/40">•</span>
+        <span className="text-white/90 truncate">Free express delivery on orders ₹399+ · Try <span className="font-serif-italic text-brand-400 text-sm">AI Recipe Search</span></span>
+      </div>
+
+      <header className={`sticky top-0 z-40 bg-white/85 backdrop-blur-2xl border-b border-black/[0.06] transition-shadow duration-300 ${scrolled ? 'shadow-[0_10px_34px_rgba(0,0,0,0.06)]' : ''}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center gap-4 h-16">
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-1.5 flex-shrink-0">
-              <div className="w-8 h-8 bg-brand-500 rounded-xl flex items-center justify-center shadow-brand">
-                <Zap size={18} className="text-dark-900" fill="currentColor" />
+            <Link to="/" className="flex items-center gap-2 flex-shrink-0 group">
+              <div className="w-9 h-9 bg-[#0D0D0D] group-hover:bg-brand-500 rounded-xl flex items-center justify-center transition-colors duration-200 shadow-sm">
+                <Zap size={18} className="text-brand-400 group-hover:text-dark-900 transition-colors" fill="currentColor" />
               </div>
-              <span className="text-lg font-extrabold text-dark-900 tracking-tight hidden xs:block">QuickKart</span>
+              <div className="hidden xs:block">
+                <span className="text-lg font-display font-bold text-dark-900 tracking-tight block leading-none">QuickKart</span>
+                <span className="text-[9px] font-mono-num uppercase tracking-widest text-dark-400">Express</span>
+              </div>
             </Link>
 
             {/* Location (desktop) */}
             <button
               onClick={() => setLocationPickerOpen(true)}
-              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-dark-50 
-                         hover:bg-brand-50 hover:border-brand-300 border border-dark-100 
-                         transition-all text-left min-w-[140px] max-w-[200px]"
+              className="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/[0.03]
+                         hover:bg-black/[0.06] border border-black/[0.06]
+                         transition-colors text-left min-w-[145px] max-w-[210px]"
             >
+              <span className="w-2 h-2 rounded-full bg-green-500 flex-shrink-0" />
               <div className="min-w-0">
-                <p className="text-[10px] text-dark-400 font-medium leading-none">Delivering to</p>
-                <p className="text-xs font-semibold text-dark-900 truncate">{selectedAddress?.label || 'Select'}</p>
+                <p className="text-[10px] text-dark-400 font-medium leading-none">12 min to</p>
+                <p className="text-xs font-bold text-dark-900 truncate">{selectedAddress?.label || 'Select Location'}</p>
               </div>
-              <ChevronDown size={14} className="text-dark-400 flex-shrink-0 ml-auto" />
+              <ChevronDown size={13} className="text-dark-400 flex-shrink-0 ml-auto" />
             </button>
 
             {/* Search (desktop) */}
@@ -94,13 +109,14 @@ export default function Navbar() {
                 )}
               </Link>
 
-              <Link to="/cart" className="relative p-2.5 hover:bg-dark-50 rounded-xl transition-colors">
-                <ShoppingCart size={20} className="text-dark-600" />
-                {itemCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-brand-500 text-dark-900 text-[10px] font-bold rounded-full flex items-center justify-center">
-                    {itemCount}
-                  </span>
-                )}
+              <Link
+                to="/cart"
+                className="relative flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0D0D0D] hover:bg-brand-500 text-white hover:text-dark-900 transition-colors ml-1"
+              >
+                <ShoppingCart size={16} />
+                <span className="text-xs font-bold font-mono-num">
+                  {itemCount > 0 ? `${itemCount} · ₹${cartSubtotal}` : 'Cart'}
+                </span>
               </Link>
 
               {/* User menu */}

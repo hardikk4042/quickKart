@@ -23,8 +23,8 @@ export default function BottomNav() {
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-dark-100 
-                    flex md:hidden safe-area-inset-bottom">
+    <nav className="fixed bottom-3 left-3 right-3 z-40 rounded-2xl bg-white/80 backdrop-blur-2xl border border-white/70
+                    shadow-[0_10px_34px_rgba(0,0,0,0.10)] flex md:hidden safe-area-inset-bottom">
       {tabs.map(({ to, icon: Icon, label, badge }) => {
         const active = isActive(to);
         return (

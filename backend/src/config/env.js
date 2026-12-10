@@ -44,6 +44,12 @@ const env = {
   SMTP_USER: optional('SMTP_USER'),
   SMTP_PASS: optional('SMTP_PASS'),
   SMTP_FROM: optional('SMTP_FROM', 'QuickKart <no-reply@quickkart.local>'),
+
+  // Optional AI providers (Gemini / Hugging Face) — falls back to PostgreSQL when unset
+  GEMINI_API_KEY: optional('GEMINI_API_KEY'),
+  GEMINI_MODEL: optional('GEMINI_MODEL', 'gemini-2.5-flash'),
+  HF_API_KEY: optional('HF_API_KEY'),
+  HF_MODEL: optional('HF_MODEL', 'meta-llama/Llama-3.2-3B-Instruct'),
 };
 
 module.exports = env;

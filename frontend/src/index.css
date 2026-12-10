@@ -11,9 +11,10 @@
   --dark:       #1A1A1A;
   --text:       #0F0F0F;
   --text-muted: #666666;
-  --border:     #E8E8E8;
-  --bg:         #FAFAFA;
+  --border:     #EAEAEA;
+  --bg:         #FFFFFF;
   --card:       #FFFFFF;
+  --ease-expo:  cubic-bezier(0.16, 1, 0.3, 1);
   --success:    #22C55E;
   --error:      #EF4444;
   --warning:    #F59E0B;
@@ -28,12 +29,13 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light only;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  font-family: 'Inter', system-ui, sans-serif;
-  background-color: var(--bg);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  background-color: #FFFFFF;
   color: var(--text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -51,30 +53,55 @@ body {
 
 /* ─── Custom Component Classes ───────────────────── */
 @layer components {
+  .glass {
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgba(15, 15, 15, 0.06);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(15, 15, 15, 0.06);
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  @keyframes pageEnter {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .page-enter {
+    animation: pageEnter 0.45s var(--ease-expo) both;
+  }
+
   .btn-primary {
-    @apply bg-brand-500 hover:bg-brand-600 text-dark-900 font-semibold px-5 py-2.5 rounded-xl
-           transition-all duration-200 active:scale-95 shadow-brand text-sm;
+    @apply bg-[#0D0D0D] hover:bg-brand-500 text-white hover:text-dark-900 font-bold px-5 py-2.5 rounded-full
+           transition-all duration-200 active:scale-95 text-sm;
   }
   .btn-secondary {
-    @apply bg-white border border-dark-100 hover:border-brand-500 text-dark-700 font-medium px-5 py-2.5 rounded-xl
+    @apply bg-white border border-black/[0.1] hover:border-[#0D0D0D] text-dark-800 font-semibold px-5 py-2.5 rounded-full
            transition-all duration-200 active:scale-95 text-sm;
   }
   .btn-ghost {
-    @apply text-dark-600 hover:text-dark-900 hover:bg-dark-50 font-medium px-4 py-2 rounded-xl
-           transition-all duration-200 text-sm;
+    @apply text-dark-600 hover:text-dark-900 hover:bg-black/[0.04] font-medium px-4 py-2 rounded-full
+           transition-colors duration-200 text-sm;
   }
   .btn-danger {
-    @apply bg-error hover:bg-red-600 text-white font-semibold px-5 py-2.5 rounded-xl
+    @apply bg-error hover:bg-red-600 text-white font-semibold px-5 py-2.5 rounded-full
            transition-all duration-200 active:scale-95 text-sm;
   }
 
   .card {
-    @apply bg-white rounded-2xl shadow-card p-4;
+    @apply bg-white rounded-[24px] border border-black/[0.07] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5;
   }
 
   .input {
-    @apply w-full border border-dark-100 rounded-xl px-4 py-2.5 text-sm font-medium
-           focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20
+    @apply w-full bg-neutral-50/70 border border-black/[0.09] rounded-2xl px-4 py-2.5 text-sm font-medium
+           focus:outline-none focus:bg-white focus:border-[#0D0D0D] focus:ring-2 focus:ring-brand-500/25
            placeholder:text-dark-300 transition-all duration-200;
   }
 
@@ -118,6 +145,86 @@ body {
 @layer utilities {
   .animate-fade-in    { animation: fadeIn 0.2s ease-in-out; }
   .animate-slide-up   { animation: slideUp 0.3s ease-out; }
+
+  .snap-row {
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+  .snap-card {
+    scroll-snap-align: start;
+  }
+  .cv-card {
+    content-visibility: auto;
+    contain-intrinsic-size: 180px 270px;
+  }
+  .edge-fade-x {
+    mask-image: linear-gradient(to right, transparent 0%, black 1.5%, black 98.5%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 1.5%, black 98.5%, transparent 100%);
+  }
+
+  .font-display {
+    font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.03em;
+  }
+
+  .font-serif-italic {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Awwwards cursor-reactive spotlight border/surface on white */
+  .spotlight-card {
+    position: relative;
+  }
+  .spotlight-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), var(--glow, rgba(246, 201, 14, 0.16)), transparent 65%);
+    opacity: 0;
+    transition: opacity 0.35s var(--ease-expo);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .spotlight-card:hover::before {
+    opacity: 1;
+  }
+
+  @keyframes marqueeScroll {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .animate-marquee {
+    display: flex;
+    width: max-content;
+    animation: marqueeScroll 28s linear infinite;
+  }
+  .animate-marquee:hover {
+    animation-play-state: paused;
+  }
+
+  @keyframes portalCircleExpand {
+    0%   { clip-path: circle(0px at var(--px, 50%) var(--py, 50%)); }
+    100% { clip-path: circle(155vmax at var(--px, 50%) var(--py, 50%)); }
+  }
+  @keyframes portalRingPulse {
+    0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 0.95; box-shadow: 0 0 0 0 rgba(255,255,255,0.9), 0 0 60px 25px rgba(246,201,14,0.45); }
+    100% { transform: translate(-50%, -50%) scale(14); opacity: 0; box-shadow: 0 0 120px 60px rgba(255,255,255,0.2); }
+  }
+  .portal-circle-expand {
+    animation: portalCircleExpand 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .portal-ring-pulse {
+    animation: portalRingPulse 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
   .animate-slide-down { animation: slideDown 0.25s ease-out; }
   .animate-scale-in   { animation: scaleIn 0.15s ease-out; }
 

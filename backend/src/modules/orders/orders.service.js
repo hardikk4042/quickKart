@@ -146,13 +146,9 @@ const ordersService = {
       idempotencyKey,
     } = payload;
 
-    // 1. Until a real payment gateway is configured, only COD is enabled for checkout
-    if (paymentMethod !== 'COD') {
-      throw new AppError(
-        'Online payments are currently unavailable. Please select Cash on Delivery (COD).',
-        400,
-        'PAYMENT_METHOD_UNAVAILABLE'
-      );
+    const ALLOWED_PAYMENT_METHODS = new Set(['COD', 'UPI', 'CARD', 'WALLET', 'NET_BANKING']);
+    if (!ALLOWED_PAYMENT_METHODS.has(paymentMethod)) {
+      throw new AppError('Unsupported payment method.', 400, 'PAYMENT_METHOD_UNAVAILABLE');
     }
 
     // 2. Idempotency check before touching inventory
@@ -283,6 +279,13 @@ const ordersService = {
       const existingByNum = await ordersRepository.findByOrderNumber(orderNumber);
       if (existingByNum) orderNumber = generateOrderNumber();
 
+      const isCod = paymentMethod === 'COD';
+      const paymentStatus = isCod ? 'PENDING' : 'SUCCESS';
+      const gatewayPaymentId = isCod ? null : `sim_${paymentMethod.toLowerCase()}_${Date.now()}`;
+      const initialNote = isCod
+        ? 'Order confirmed (Cash on Delivery — payable on delivery)'
+        : `Order confirmed — Paid via ${paymentMethod} (Simulated)`;
+
       const order = await ordersRepository.createOrderTransactional({
         customerId: user.userId,
         storeId: resolvedStoreId,
@@ -297,9 +300,11 @@ const ordersService = {
         couponId: couponResult.couponId,
         couponCode: couponResult.couponCode,
         items: trustedItems,
-        paymentMethod: 'COD',
+        paymentMethod,
+        paymentStatus,
+        gatewayPaymentId,
         initialStatus: 'CONFIRMED',
-        initialNote: 'Order confirmed (Cash on Delivery — payable on delivery)',
+        initialNote,
         onStockConflict: (item) => {
           throw new AppError(
             `"${item.productName}" does not have enough stock left to complete your order. Please refresh and try again.`,
@@ -310,7 +315,7 @@ const ordersService = {
         },
       });
 
-      logger.info('Order created (COD)', {
+      logger.info(`Order created (${paymentMethod})`, {
         orderId: order.id,
         orderNumber: order.orderNumber,
         customerId: user.userId,

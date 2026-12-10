@@ -1,16 +1,20 @@
 // src/hooks/useCart.js
 import useCartStore from '@store/cartStore';
+import useUiStore from '@store/uiStore';
 import toast from 'react-hot-toast';
 
 export const useCart = () => {
   const store = useCartStore();
 
-  const addToCart = (product) => {
+  const addToCart = (product, { showSuggestions = true } = {}) => {
     store.addItem(product);
     toast.success(`${product.name} added to cart`, {
       duration: 1500,
       style: { fontSize: '13px' },
     });
+    if (showSuggestions && product?.id) {
+      useUiStore.getState().triggerCartSuggestion(product);
+    }
   };
 
   const removeFromCart = (product) => {

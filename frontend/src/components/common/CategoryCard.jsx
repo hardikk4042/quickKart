@@ -9,8 +9,9 @@ export default function CategoryCard({ category, size = 'md' }) {
       className="flex flex-col items-center gap-2 group cursor-pointer"
     >
       <div
-        className={`flex items-center justify-center rounded-2xl transition-all duration-200 
-                    group-hover:scale-105 group-hover:shadow-md
+        className={`flex items-center justify-center rounded-2xl transition-transform duration-200
+                    group-hover:-translate-y-0.5 group-hover:scale-105 shadow-[0_4px_14px_rgba(0,0,0,0.05)]
+                    border border-white/80 backdrop-blur-sm
                     ${sm ? 'w-14 h-14 text-2xl' : 'w-16 h-16 sm:w-20 sm:h-20 text-3xl'}`}
         style={{ backgroundColor: category.bg }}
       >

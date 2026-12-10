@@ -281,4 +281,4 @@ const productRepository = {
   },
 };
 
-module.exports = { productRepository };
+module.exports = { productRepository, productSelect };

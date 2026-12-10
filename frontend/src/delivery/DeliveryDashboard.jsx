@@ -12,25 +12,25 @@ export default function DeliveryDashboard() {
   useEffect(() => { document.title = 'Delivery Dashboard — QuickKart'; }, []);
 
   return (
-    <div className="min-h-screen bg-dark-50 pb-8">
+    <div className="min-h-screen bg-white pb-8 page-enter">
       {/* Header */}
-      <div className="bg-dark-900 text-white px-4 py-6">
+      <div className="bg-[#0D0D0D] text-white px-4 py-7 rounded-b-[32px]">
         <div className="max-w-lg mx-auto">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-5">
             <div>
-              <p className="text-dark-300 text-xs">Welcome back</p>
-              <h1 className="text-xl font-bold">{user?.name || 'Rahul Kumar'}</h1>
+              <p className="font-mono-num text-[#C7F249] text-[10px] uppercase tracking-widest font-bold">RIDER CONSOLE</p>
+              <h1 className="font-display text-2xl font-bold">{user?.name || 'Rahul Kumar'}</h1>
             </div>
             {/* Online toggle */}
             <div className="flex items-center gap-3">
-              <span className={`text-sm font-semibold ${online ? 'text-green-400' : 'text-dark-400'}`}>
+              <span className={`font-mono-num text-xs font-bold uppercase ${online ? 'text-[#C7F249]' : 'text-white/45'}`}>
                 {online ? 'Online' : 'Offline'}
               </span>
               <button
                 onClick={() => setOnline(!online)}
-                className={`relative w-14 h-7 rounded-full transition-colors duration-200 ${online ? 'bg-green-500' : 'bg-dark-600'}`}
+                className={`relative w-14 h-7 rounded-full transition-colors duration-200 ${online ? 'bg-[#C7F249]' : 'bg-white/20'}`}
               >
-                <span className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200 ${online ? 'translate-x-7 left-1' : 'left-1'}`} />
+                <span className={`absolute top-1 w-5 h-5 bg-[#0D0D0D] rounded-full shadow transition-transform duration-200 ${online ? 'translate-x-7 left-1' : 'left-1 bg-white'}`} />
               </button>
             </div>
           </div>
@@ -42,9 +42,9 @@ export default function DeliveryDashboard() {
               { label: 'Earnings',   value: '₹480', icon: TrendingUp },
               { label: 'Avg Time',   value: '18 min', icon: Clock },
             ].map(s => (
-              <div key={s.label} className="bg-dark-700 rounded-2xl p-3 text-center">
-                <p className="font-extrabold text-white text-lg">{s.value}</p>
-                <p className="text-dark-400 text-xs">{s.label}</p>
+              <div key={s.label} className="bg-white/[0.08] border border-white/10 rounded-2xl p-3 text-center">
+                <p className="font-mono-num font-bold text-white text-lg">{s.value}</p>
+                <p className="text-white/55 text-[11px]">{s.label}</p>
               </div>
             ))}
           </div>

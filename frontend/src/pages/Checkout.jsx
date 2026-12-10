@@ -1,4 +1,6 @@
 // src/pages/Checkout.jsx
+// Futuristic 3-step Checkout supporting Simulated UPI, Cards, Wallets, Net Banking & COD
+
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -11,6 +13,12 @@ import {
   Plus,
   AlertTriangle,
   RefreshCw,
+  Smartphone,
+  Wallet,
+  Building2,
+  Banknote,
+  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { useCart } from '@hooks/useCart';
 import { orderAPI } from '@services/order.api';
@@ -28,12 +36,44 @@ const STEPS = [
 
 const PAYMENT_METHODS = [
   {
+    id: 'UPI',
+    label: 'UPI Instant Pay',
+    badge: 'FASTEST · SIMULATED',
+    icon: Smartphone,
+    sub: 'Google Pay, PhonePe, Paytm, BHIM or any UPI ID',
+  },
+  {
+    id: 'CARD',
+    label: 'Credit / Debit Card',
+    badge: 'SIMULATED',
+    icon: CreditCard,
+    sub: 'Visa, Mastercard, RuPay with instant demo auth',
+  },
+  {
+    id: 'WALLET',
+    label: 'QuickKart Pay & Wallets',
+    badge: '₹2,500 DEMO',
+    icon: Wallet,
+    sub: 'QuickKart Credits, Amazon Pay, Paytm Wallet',
+  },
+  {
+    id: 'NET_BANKING',
+    label: 'Net Banking',
+    badge: 'SIMULATED',
+    icon: Building2,
+    sub: 'HDFC, ICICI, SBI, Axis, Kotak & 40+ banks',
+  },
+  {
     id: 'COD',
     label: 'Cash on Delivery (COD)',
-    icon: '💵',
-    sub: 'Payable on delivery — cash or UPI to our delivery partner at your doorstep',
+    badge: 'PAY LATER',
+    icon: Banknote,
+    sub: 'Pay cash or scan UPI QR when your rider arrives',
   },
 ];
+
+const UPI_APPS = ['GPay', 'PhonePe', 'Paytm', 'BHIM'];
+const BANKS = ['HDFC Bank', 'ICICI Bank', 'SBI', 'Axis Bank', 'Kotak Mahindra', 'Yes Bank'];
 
 function createOrderRequestId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -47,16 +87,28 @@ export default function Checkout() {
   const { items, subtotal, deliveryFee, couponDiscount, total, coupon, clearCart } = useCart();
   const syncProduct = useCartStore((s) => s.syncProduct);
   const { addresses, selectedAddress, setSelectedAddress, fetchAddresses, addAddress, isLoading: addrLoading } = useLocationStore();
-  const { isLoggedIn } = useAuthStore();
+  const { isLoggedIn, user } = useAuthStore();
 
   const [step, setStep] = useState(1);
-  const [payMethod, setPayMethod] = useState('COD');
+  const [payMethod, setPayMethod] = useState('UPI');
   const [placing, setPlacing] = useState(false);
+  const [simProcessing, setSimProcessing] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [checkoutError, setCheckoutError] = useState(null);
   const [syncingCart, setSyncingCart] = useState(false);
 
-  // Stable order-request identifier per checkout payload so repeated clicks/retries cannot duplicate orders
+  // Simulated Payment Form State
+  const [upiApp, setUpiApp] = useState('GPay');
+  const [upiId, setUpiId] = useState('quickkart@okaxis');
+  const [cardForm, setCardForm] = useState({
+    number: '4532 8910 2214 4242',
+    name: user?.name || 'QuickKart Shopper',
+    expiry: '08/29',
+    cvv: '742',
+  });
+  const [selectedWallet, setSelectedWallet] = useState('QuickKart Credits (₹2,500)');
+  const [selectedBank, setSelectedBank] = useState('HDFC Bank');
+
   const cartFingerprint = useMemo(
     () =>
       JSON.stringify({
@@ -148,15 +200,40 @@ export default function Checkout() {
     }
   };
 
+  const validateSimulatedPayment = () => {
+    if (payMethod === 'UPI' && !upiId.includes('@')) {
+      toast.error('Please enter a valid simulated UPI ID (e.g. name@okaxis)');
+      return false;
+    }
+    if (payMethod === 'CARD') {
+      const digits = cardForm.number.replace(/\s+/g, '');
+      if (digits.length < 12 || !cardForm.expiry.includes('/') || cardForm.cvv.length < 3) {
+        toast.error('Please complete the simulated card details');
+        return false;
+      }
+    }
+    return true;
+  };
+
   const placeOrder = async () => {
     if (!selectedAddress?.id) {
       toast.error('Please select a saved delivery address');
       setStep(1);
       return;
     }
+    if (!validateSimulatedPayment()) {
+      setStep(2);
+      return;
+    }
 
     setPlacing(true);
     setCheckoutError(null);
+    if (payMethod !== 'COD') {
+      setSimProcessing(true);
+      await new Promise((r) => setTimeout(r, 1050));
+      setSimProcessing(false);
+    }
+
     try {
       const storeId = items.find((i) => i.storeId)?.storeId || undefined;
       const order = await orderAPI.createOrder({
@@ -172,10 +249,9 @@ export default function Checkout() {
         idempotencyKey,
       });
 
-      // Clear cart ONLY after backend confirms creation
       setOrderPlaced(true);
       clearCart();
-      toast.success('Order placed successfully!');
+      toast.success(payMethod === 'COD' ? 'Order placed successfully!' : `Simulated ${payMethod} payment authorized!`);
       navigate(`/order-confirmed/${order.id}`);
     } catch (err) {
       const msg = err.message || 'Failed to place order';
@@ -185,6 +261,7 @@ export default function Checkout() {
       });
       toast.error(msg);
     } finally {
+      setSimProcessing(false);
       setPlacing(false);
     }
   };
@@ -196,41 +273,74 @@ export default function Checkout() {
       .join(', ');
   };
 
-  const StepIndicator = () => (
-    <div className="flex items-center justify-center gap-0 mb-8">
-      {STEPS.map((s, i) => (
-        <div key={s.id} className="flex items-center">
-          <div className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all
-                           ${step >= s.id ? 'text-dark-900' : 'text-dark-400'}`}>
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold transition-all
-                             ${step > s.id ? 'bg-green-500 text-white' : step === s.id ? 'bg-brand-500 text-dark-900' : 'bg-dark-100 text-dark-400'}`}>
-              {step > s.id ? '✓' : s.id}
-            </div>
-            <span className="font-semibold text-sm hidden sm:block">{s.label}</span>
-          </div>
-          {i < STEPS.length - 1 && (
-            <div className={`w-8 h-0.5 transition-all ${step > s.id ? 'bg-green-500' : 'bg-dark-100'}`} />
-          )}
-        </div>
-      ))}
-    </div>
-  );
+  const getPaymentSummaryText = () => {
+    switch (payMethod) {
+      case 'UPI':         return `UPI (${upiApp} · ${upiId}) — Simulated Instant Auth`;
+      case 'CARD':        return `Card ending •••• ${cardForm.number.replace(/\s+/g, '').slice(-4)} — Simulated`;
+      case 'WALLET':      return `${selectedWallet} — Simulated`;
+      case 'NET_BANKING': return `Net Banking (${selectedBank}) — Simulated`;
+      default:            return `Cash on Delivery — Payable on delivery (₹${total})`;
+    }
+  };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-5 pb-24 md:pb-8">
-      <h1 className="text-2xl font-bold text-dark-900 mb-2">Checkout</h1>
-      <p className="text-sm text-dark-400 mb-6">Complete your Cash on Delivery order in a few simple steps</p>
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-12">
+      {/* Simulated Online Payment Overlay */}
+      {simProcessing && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#0D0D0D] text-white rounded-[32px] p-8 max-w-sm w-full text-center border border-white/15 shadow-2xl animate-fade-in">
+            <div className="w-16 h-16 rounded-full border-4 border-[#C7F249] border-t-transparent animate-spin mx-auto mb-5" />
+            <p className="font-mono-num text-[10px] tracking-widest uppercase text-[#C7F249] font-bold mb-1">
+              SIMULATED GATEWAY
+            </p>
+            <h3 className="font-display text-xl font-bold mb-1">Authorizing {payMethod} Payment</h3>
+            <p className="text-xs text-white/60">Testing demo flow for ₹{total} — no real money charged.</p>
+          </div>
+        </div>
+      )}
 
-      <StepIndicator />
+      <div className="mb-6">
+        <p className="font-mono-num text-[10px] font-bold uppercase tracking-widest text-dark-400 mb-1">EXPRESS CHECKOUT</p>
+        <h1 className="font-display text-3xl font-bold text-dark-900">
+          Complete your <span className="font-serif-italic font-normal text-4xl text-dark-700">Order</span>
+        </h1>
+      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main step content */}
-        <div className="lg:col-span-2">
+      {/* Stepper */}
+      <div className="flex items-center justify-center gap-2 mb-8">
+        {STEPS.map((s, i) => (
+          <div key={s.id} className="flex items-center">
+            <button
+              type="button"
+              onClick={() => s.id < step && setStep(s.id)}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-full border transition-all ${
+                step === s.id
+                  ? 'bg-[#0D0D0D] text-white border-[#0D0D0D]'
+                  : step > s.id
+                    ? 'bg-green-50 text-green-700 border-green-200'
+                    : 'bg-white text-dark-400 border-black/[0.08]'
+              }`}
+            >
+              <span className="font-mono-num text-xs font-bold">
+                {step > s.id ? '✓' : `0${s.id}`}
+              </span>
+              <span className="font-display font-bold text-xs hidden sm:inline">{s.label}</span>
+            </button>
+            {i < STEPS.length - 1 && (
+              <div className={`w-6 sm:w-10 h-0.5 mx-1 ${step > s.id ? 'bg-green-500' : 'bg-black/[0.08]'}`} />
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Main Step Content (7 cols) */}
+        <div className="lg:col-span-7">
           {/* Step 1 — Address */}
           {step === 1 && (
-            <div className="bg-white rounded-3xl shadow-card p-6 animate-fade-in">
-              <h2 className="font-bold text-dark-900 text-lg mb-5 flex items-center gap-2">
-                <MapPin size={20} className="text-brand-500" /> Delivery Address
+            <div className="bg-white rounded-[28px] border border-black/[0.07] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 animate-fade-in">
+              <h2 className="font-display font-bold text-dark-900 text-lg mb-5 flex items-center gap-2">
+                <MapPin size={19} className="text-brand-600" /> Delivery Address
               </h2>
 
               {addrLoading ? (
@@ -245,28 +355,29 @@ export default function Checkout() {
                         key={addr.id}
                         type="button"
                         onClick={() => setSelectedAddress(addr)}
-                        className={`w-full flex items-start gap-4 p-4 rounded-2xl border-2 text-left transition-all
-                                    ${isSelected ? 'border-brand-500 bg-brand-50' : 'border-dark-100 hover:border-brand-300'}`}
+                        className={`w-full flex items-start gap-4 p-4 rounded-2xl border-2 text-left transition-all ${
+                          isSelected ? 'border-[#0D0D0D] bg-neutral-50' : 'border-black/[0.07] hover:border-black/20'
+                        }`}
                       >
-                        <div className={`p-2 rounded-xl flex-shrink-0 ${isSelected ? 'bg-brand-500' : 'bg-dark-100'}`}>
-                          <Icon size={16} className={isSelected ? 'text-dark-900' : 'text-dark-500'} />
+                        <div className={`p-2.5 rounded-xl flex-shrink-0 ${isSelected ? 'bg-[#0D0D0D] text-[#C7F249]' : 'bg-neutral-100 text-dark-500'}`}>
+                          <Icon size={16} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-0.5">
-                            <span className="font-semibold text-sm text-dark-900">{addr.label}</span>
+                            <span className="font-display font-bold text-sm text-dark-900">{addr.label}</span>
                             {addr.isDefault && (
-                              <span className="text-xs bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full">Default</span>
+                              <span className="font-mono-num text-[10px] font-bold bg-[#C7F249] text-dark-900 px-2 py-0.5 rounded-full">DEFAULT</span>
                             )}
                           </div>
                           <p className="text-xs text-dark-500 mt-0.5">{formatAddressText(addr)}</p>
                         </div>
-                        {isSelected && <CheckCircle size={18} className="text-brand-500 flex-shrink-0" />}
+                        {isSelected && <CheckCircle size={18} className="text-dark-900 flex-shrink-0" />}
                       </button>
                     );
                   })}
 
                   {addresses.length === 0 && !showAddAddress && (
-                    <p className="text-sm text-dark-500 bg-dark-50 rounded-2xl p-4">
+                    <p className="text-sm text-dark-500 bg-neutral-50 rounded-2xl p-4">
                       You do not have any saved addresses yet. Add one below to continue.
                     </p>
                   )}
@@ -275,77 +386,39 @@ export default function Checkout() {
                     <button
                       type="button"
                       onClick={() => setShowAddAddress(true)}
-                      className="w-full flex items-center gap-3 p-4 rounded-2xl border-2 border-dashed border-dark-200 hover:border-brand-400 text-dark-500 hover:text-dark-900 transition-all text-sm font-medium"
+                      className="w-full flex items-center justify-center gap-2 p-4 rounded-2xl border-2 border-dashed border-black/15 hover:border-[#0D0D0D] text-dark-600 hover:text-dark-900 transition-all text-sm font-bold"
                     >
                       <Plus size={16} /> Add New Address
                     </button>
                   ) : (
-                    <form onSubmit={handleSaveNewAddress} className="p-4 rounded-2xl border border-dark-200 bg-dark-50 space-y-3">
-                      <p className="text-sm font-bold text-dark-900">New Delivery Address</p>
+                    <form onSubmit={handleSaveNewAddress} className="p-4 rounded-2xl border border-black/10 bg-neutral-50 space-y-3">
+                      <p className="font-display text-sm font-bold text-dark-900">New Delivery Address</p>
                       <div className="flex gap-2">
                         {['Home', 'Work', 'Other'].map((lbl) => (
                           <button
                             key={lbl}
                             type="button"
                             onClick={() => setAddrForm({ ...addrForm, label: lbl })}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border ${
+                            className={`px-3.5 py-1.5 rounded-full text-xs font-bold border ${
                               addrForm.label === lbl
-                                ? 'bg-dark-900 text-white border-dark-900'
-                                : 'bg-white text-dark-600 border-dark-200'
+                                ? 'bg-[#0D0D0D] text-white border-[#0D0D0D]'
+                                : 'bg-white text-dark-600 border-black/10'
                             }`}
                           >
                             {lbl}
                           </button>
                         ))}
                       </div>
-                      <input
-                        type="text"
-                        value={addrForm.line1}
-                        onChange={(e) => setAddrForm({ ...addrForm, line1: e.target.value })}
-                        placeholder="House / Flat No., Street, Area *"
-                        className="input text-sm"
-                        required
-                      />
-                      <input
-                        type="text"
-                        value={addrForm.line2}
-                        onChange={(e) => setAddrForm({ ...addrForm, line2: e.target.value })}
-                        placeholder="Landmark (Optional)"
-                        className="input text-sm"
-                      />
+                      <input type="text" value={addrForm.line1} onChange={(e) => setAddrForm({ ...addrForm, line1: e.target.value })} placeholder="House / Flat No., Street, Area *" className="input text-sm" required />
+                      <input type="text" value={addrForm.line2} onChange={(e) => setAddrForm({ ...addrForm, line2: e.target.value })} placeholder="Landmark (Optional)" className="input text-sm" />
                       <div className="grid grid-cols-3 gap-2">
-                        <input
-                          type="text"
-                          value={addrForm.city}
-                          onChange={(e) => setAddrForm({ ...addrForm, city: e.target.value })}
-                          placeholder="City *"
-                          className="input text-sm"
-                          required
-                        />
-                        <input
-                          type="text"
-                          value={addrForm.state}
-                          onChange={(e) => setAddrForm({ ...addrForm, state: e.target.value })}
-                          placeholder="State *"
-                          className="input text-sm"
-                          required
-                        />
-                        <input
-                          type="text"
-                          value={addrForm.pincode}
-                          onChange={(e) => setAddrForm({ ...addrForm, pincode: e.target.value })}
-                          placeholder="Pincode *"
-                          className="input text-sm"
-                          required
-                        />
+                        <input type="text" value={addrForm.city} onChange={(e) => setAddrForm({ ...addrForm, city: e.target.value })} placeholder="City *" className="input text-sm" required />
+                        <input type="text" value={addrForm.state} onChange={(e) => setAddrForm({ ...addrForm, state: e.target.value })} placeholder="State *" className="input text-sm" required />
+                        <input type="text" value={addrForm.pincode} onChange={(e) => setAddrForm({ ...addrForm, pincode: e.target.value })} placeholder="Pincode *" className="input text-sm" required />
                       </div>
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => setShowAddAddress(false)} className="btn-secondary flex-1 py-2 text-xs">
-                          Cancel
-                        </button>
-                        <button type="submit" disabled={savingAddr} className="btn-primary flex-1 py-2 text-xs">
-                          {savingAddr ? 'Saving...' : 'Save Address'}
-                        </button>
+                        <button type="button" onClick={() => setShowAddAddress(false)} className="btn-secondary flex-1 py-2 text-xs">Cancel</button>
+                        <button type="submit" disabled={savingAddr} className="btn-primary flex-1 py-2 text-xs">{savingAddr ? 'Saving...' : 'Save Address'}</button>
                       </div>
                     </form>
                   )}
@@ -356,46 +429,194 @@ export default function Checkout() {
                 type="button"
                 onClick={() => setStep(2)}
                 disabled={!selectedAddress?.id}
-                className="btn-primary w-full py-3 text-base disabled:opacity-50"
+                className="btn-primary w-full py-3.5 text-base disabled:opacity-45"
               >
                 Continue to Payment <ChevronRight size={16} className="inline" />
               </button>
             </div>
           )}
 
-          {/* Step 2 — Payment */}
+          {/* Step 2 — Full Simulated Payment Suite */}
           {step === 2 && (
-            <div className="bg-white rounded-3xl shadow-card p-6 animate-fade-in">
-              <h2 className="font-bold text-dark-900 text-lg mb-5 flex items-center gap-2">
-                <CreditCard size={20} className="text-brand-500" /> Payment Method
-              </h2>
-              <div className="space-y-3 mb-4">
-                {PAYMENT_METHODS.map((pm) => (
-                  <button
-                    key={pm.id}
-                    type="button"
-                    onClick={() => setPayMethod(pm.id)}
-                    className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 text-left transition-all
-                                ${payMethod === pm.id ? 'border-brand-500 bg-brand-50' : 'border-dark-100 hover:border-brand-300'}`}
-                  >
-                    <span className="text-2xl">{pm.icon}</span>
-                    <div className="flex-1">
-                      <p className="font-semibold text-sm text-dark-900">{pm.label}</p>
-                      <p className="text-xs text-dark-500">{pm.sub}</p>
-                    </div>
-                    <div className={`w-5 h-5 rounded-full border-2 transition-all flex-shrink-0
-                                     ${payMethod === pm.id ? 'border-brand-500 bg-brand-500' : 'border-dark-300'}`}>
-                      {payMethod === pm.id && <div className="w-full h-full rounded-full bg-dark-900 scale-50" />}
-                    </div>
-                  </button>
-                ))}
+            <div className="bg-white rounded-[28px] border border-black/[0.07] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 animate-fade-in">
+              <div className="flex items-center justify-between gap-2 mb-5">
+                <h2 className="font-display font-bold text-dark-900 text-lg flex items-center gap-2">
+                  <CreditCard size={19} className="text-brand-600" /> Payment Method
+                </h2>
+                <span className="font-mono-num text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                  DEMO / SIMULATED MODE
+                </span>
               </div>
-              <p className="text-xs text-dark-400 bg-dark-50 rounded-xl p-3 mb-5">
-                Online payment methods (UPI/Card) are currently disabled until gateway credentials are configured. Orders are payable on delivery.
-              </p>
+
+              <div className="space-y-3 mb-6">
+                {PAYMENT_METHODS.map((pm) => {
+                  const Icon = pm.icon;
+                  const active = payMethod === pm.id;
+                  return (
+                    <div
+                      key={pm.id}
+                      className={`rounded-2xl border-2 transition-all overflow-hidden ${
+                        active ? 'border-[#0D0D0D] bg-neutral-50/70' : 'border-black/[0.07] hover:border-black/20 bg-white'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setPayMethod(pm.id)}
+                        className="w-full flex items-center gap-3.5 p-4 text-left"
+                      >
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                          active ? 'bg-[#0D0D0D] text-[#C7F249]' : 'bg-neutral-100 text-dark-600'
+                        }`}>
+                          <Icon size={18} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-display font-bold text-sm text-dark-900">{pm.label}</p>
+                            <span className="font-mono-num text-[9px] font-bold px-2 py-0.5 rounded-full bg-black/[0.06] text-dark-700">
+                              {pm.badge}
+                            </span>
+                          </div>
+                          <p className="text-xs text-dark-500 mt-0.5">{pm.sub}</p>
+                        </div>
+                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                          active ? 'border-[#0D0D0D] bg-[#0D0D0D]' : 'border-dark-300'
+                        }`}>
+                          {active && <div className="w-2 h-2 rounded-full bg-[#C7F249]" />}
+                        </div>
+                      </button>
+
+                      {/* Expanded Simulated Details per Method */}
+                      {active && pm.id === 'UPI' && (
+                        <div className="px-4 pb-4 pt-1 border-t border-black/[0.05] space-y-3">
+                          <div className="flex flex-wrap gap-2 pt-2">
+                            {UPI_APPS.map((app) => (
+                              <button
+                                key={app}
+                                type="button"
+                                onClick={() => setUpiApp(app)}
+                                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                                  upiApp === app
+                                    ? 'bg-[#0D0D0D] text-[#C7F249] border-[#0D0D0D]'
+                                    : 'bg-white text-dark-700 border-black/10 hover:border-black/30'
+                                }`}
+                              >
+                                {app}
+                              </button>
+                            ))}
+                          </div>
+                          <input
+                            type="text"
+                            value={upiId}
+                            onChange={(e) => setUpiId(e.target.value)}
+                            placeholder="Enter UPI ID (e.g. yourname@okaxis)"
+                            className="input text-xs font-mono-num"
+                          />
+                        </div>
+                      )}
+
+                      {active && pm.id === 'CARD' && (
+                        <div className="px-4 pb-4 pt-2 border-t border-black/[0.05] space-y-3">
+                          {/* Live Virtual Card Preview */}
+                          <div className="rounded-2xl bg-gradient-to-br from-[#0D0D0D] via-neutral-800 to-neutral-900 text-white p-4 relative overflow-hidden">
+                            <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-[#C7F249]/20 blur-2xl" />
+                            <div className="flex items-center justify-between text-[10px] font-mono-num text-white/60 mb-4">
+                              <span>VIRTUAL DEMO CARD</span>
+                              <span className="text-[#C7F249] font-bold">VISA</span>
+                            </div>
+                            <p className="font-mono-num text-base sm:text-lg tracking-widest font-bold mb-4">
+                              {cardForm.number || '•••• •••• •••• ••••'}
+                            </p>
+                            <div className="flex justify-between text-[11px] font-mono-num text-white/80">
+                              <span className="uppercase truncate max-w-[160px]">{cardForm.name || 'CARDHOLDER'}</span>
+                              <span>EXP {cardForm.expiry || 'MM/YY'}</span>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              type="text"
+                              value={cardForm.number}
+                              onChange={(e) => setCardForm({ ...cardForm, number: e.target.value })}
+                              placeholder="Card Number"
+                              className="input text-xs font-mono-num sm:col-span-2"
+                            />
+                            <input
+                              type="text"
+                              value={cardForm.name}
+                              onChange={(e) => setCardForm({ ...cardForm, name: e.target.value })}
+                              placeholder="Cardholder Name"
+                              className="input text-xs sm:col-span-2"
+                            />
+                            <input
+                              type="text"
+                              value={cardForm.expiry}
+                              onChange={(e) => setCardForm({ ...cardForm, expiry: e.target.value })}
+                              placeholder="MM/YY"
+                              className="input text-xs font-mono-num"
+                            />
+                            <input
+                              type="password"
+                              maxLength={4}
+                              value={cardForm.cvv}
+                              onChange={(e) => setCardForm({ ...cardForm, cvv: e.target.value })}
+                              placeholder="CVV"
+                              className="input text-xs font-mono-num"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {active && pm.id === 'WALLET' && (
+                        <div className="px-4 pb-4 pt-2 border-t border-black/[0.05] flex flex-wrap gap-2">
+                          {['QuickKart Credits (₹2,500)', 'Amazon Pay Wallet', 'Paytm Wallet'].map((w) => (
+                            <button
+                              key={w}
+                              type="button"
+                              onClick={() => setSelectedWallet(w)}
+                              className={`px-3 py-1.5 rounded-full text-xs font-bold border ${
+                                selectedWallet === w
+                                  ? 'bg-[#0D0D0D] text-[#C7F249] border-[#0D0D0D]'
+                                  : 'bg-white text-dark-700 border-black/10'
+                              }`}
+                            >
+                              {w}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {active && pm.id === 'NET_BANKING' && (
+                        <div className="px-4 pb-4 pt-2 border-t border-black/[0.05] grid grid-cols-2 sm:grid-cols-3 gap-2">
+                          {BANKS.map((bank) => (
+                            <button
+                              key={bank}
+                              type="button"
+                              onClick={() => setSelectedBank(bank)}
+                              className={`px-3 py-2 rounded-xl text-xs font-bold border text-left ${
+                                selectedBank === bank
+                                  ? 'bg-[#0D0D0D] text-[#C7F249] border-[#0D0D0D]'
+                                  : 'bg-white text-dark-700 border-black/10'
+                              }`}
+                            >
+                              {bank}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
               <div className="flex gap-3">
                 <button type="button" onClick={() => setStep(1)} className="btn-secondary flex-1 py-3">Back</button>
-                <button type="button" onClick={() => setStep(3)} className="btn-primary flex-1 py-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (validateSimulatedPayment()) setStep(3);
+                  }}
+                  className="btn-primary flex-1 py-3"
+                >
                   Review Order <ChevronRight size={16} className="inline" />
                 </button>
               </div>
@@ -404,9 +625,9 @@ export default function Checkout() {
 
           {/* Step 3 — Review */}
           {step === 3 && (
-            <div className="bg-white rounded-3xl shadow-card p-6 space-y-5 animate-fade-in">
-              <h2 className="font-bold text-dark-900 text-lg flex items-center gap-2">
-                <CheckCircle size={20} className="text-brand-500" /> Order Review
+            <div className="bg-white rounded-[28px] border border-black/[0.07] shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 space-y-5 animate-fade-in">
+              <h2 className="font-display font-bold text-dark-900 text-lg flex items-center gap-2">
+                <CheckCircle size={19} className="text-brand-600" /> Order Review
               </h2>
 
               {checkoutError && (
@@ -420,7 +641,7 @@ export default function Checkout() {
                       type="button"
                       onClick={refreshCartFromServer}
                       disabled={syncingCart}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold bg-white border border-red-300 text-red-700 px-3 py-1.5 rounded-xl hover:bg-red-100"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold bg-white border border-red-300 text-red-700 px-3 py-1.5 rounded-full hover:bg-red-100"
                     >
                       <RefreshCw size={12} className={syncingCart ? 'animate-spin' : ''} />
                       {syncingCart ? 'Updating...' : 'Refresh Latest Prices & Stock'}
@@ -429,78 +650,84 @@ export default function Checkout() {
                 </div>
               )}
 
-              {/* Items */}
               <div>
-                <p className="text-sm font-semibold text-dark-700 mb-3">Items ({items.length})</p>
-                <div className="space-y-2">
+                <p className="font-mono-num text-xs font-bold uppercase tracking-wider text-dark-400 mb-3">
+                  Items ({items.length})
+                </p>
+                <div className="space-y-2.5">
                   {items.map((item) => (
                     <div key={item.id} className="flex items-center gap-3">
-                      <img src={item.image} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
-                      <p className="text-sm text-dark-700 flex-1 truncate">{item.name}</p>
-                      <span className="text-sm font-semibold">×{item.quantity}</span>
-                      <span className="text-sm font-bold text-dark-900 w-16 text-right">₹{item.price * item.quantity}</span>
+                      <img src={item.image} alt="" className="w-10 h-10 rounded-xl object-contain bg-neutral-50 p-1 flex-shrink-0" />
+                      <p className="text-sm font-medium text-dark-800 flex-1 truncate">{item.name}</p>
+                      <span className="font-mono-num text-xs font-bold text-dark-500">×{item.quantity}</span>
+                      <span className="font-mono-num text-sm font-bold text-dark-900 w-16 text-right">₹{item.price * item.quantity}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Address */}
-              <div className="pt-4 border-t border-dark-50">
-                <p className="text-sm font-semibold text-dark-700 mb-1">Delivery to</p>
-                <p className="text-sm text-dark-500">
-                  <span className="font-medium text-dark-700">{selectedAddress?.label}:</span> {formatAddressText(selectedAddress)}
+              <div className="pt-4 border-t border-black/[0.06]">
+                <p className="font-mono-num text-xs font-bold uppercase tracking-wider text-dark-400 mb-1">Delivery To</p>
+                <p className="text-sm text-dark-600">
+                  <span className="font-bold text-dark-900">{selectedAddress?.label}:</span> {formatAddressText(selectedAddress)}
                 </p>
               </div>
 
-              {/* Payment */}
-              <div className="pt-4 border-t border-dark-50">
-                <p className="text-sm font-semibold text-dark-700 mb-1">Payment</p>
-                <p className="text-sm text-dark-600 font-medium">Cash on Delivery — Payable on delivery (₹{total})</p>
+              <div className="pt-4 border-t border-black/[0.06]">
+                <p className="font-mono-num text-xs font-bold uppercase tracking-wider text-dark-400 mb-1">Payment</p>
+                <p className="text-sm text-dark-900 font-semibold flex items-center gap-1.5">
+                  <Sparkles size={14} className="text-amber-500" /> {getPaymentSummaryText()}
+                </p>
               </div>
 
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setStep(2)} className="btn-secondary flex-1 py-3">Back</button>
-                <button type="button" onClick={placeOrder} disabled={placing} className="btn-primary flex-1 py-3 text-base">
+                <button type="button" onClick={() => setStep(2)} className="btn-secondary flex-1 py-3.5">Back</button>
+                <button type="button" onClick={placeOrder} disabled={placing} className="btn-primary flex-1 py-3.5 text-base">
                   {placing ? (
                     <span className="flex items-center gap-2 justify-center">
-                      <span className="w-4 h-4 border-2 border-dark-900 border-t-transparent rounded-full animate-spin" />
-                      Placing...
+                      <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      Processing...
                     </span>
-                  ) : `Place COD Order · ₹${total}`}
+                  ) : payMethod === 'COD' ? `Place COD Order · ₹${total}` : `Pay ₹${total} (${payMethod})`}
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        {/* Order Summary sidebar */}
-        <div className="bg-white rounded-3xl shadow-card p-5 h-fit sticky top-20">
-          <h3 className="font-bold text-dark-900 mb-4">Order Summary</h3>
-          <div className="space-y-2 text-sm mb-4">
-            {items.slice(0, 3).map((i) => (
-              <div key={i.id} className="flex justify-between text-dark-600">
-                <span className="truncate mr-2">{i.name} ×{i.quantity}</span>
-                <span className="flex-shrink-0">₹{i.price * i.quantity}</span>
+        {/* Order Summary Sidebar (5 cols) */}
+        <div className="lg:col-span-5">
+          <div className="bg-[#0D0D0D] text-white rounded-[28px] p-6 h-fit sticky top-24 relative overflow-hidden">
+            <div aria-hidden="true" className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-[#C7F249]/15 blur-3xl pointer-events-none" />
+            <p className="font-mono-num text-[10px] font-bold uppercase tracking-widest text-[#C7F249] mb-1">SUMMARY</p>
+            <h3 className="font-display text-lg font-bold mb-4">Order Breakdown</h3>
+            <div className="space-y-2 text-sm mb-4">
+              {items.slice(0, 4).map((i) => (
+                <div key={i.id} className="flex justify-between text-white/75">
+                  <span className="truncate mr-2">{i.name} ×{i.quantity}</span>
+                  <span className="font-mono-num flex-shrink-0 text-white">₹{i.price * i.quantity}</span>
+                </div>
+              ))}
+              {items.length > 4 && <p className="text-xs text-white/50">+{items.length - 4} more items</p>}
+            </div>
+            <div className="space-y-2 pt-3 border-t border-white/15 text-sm">
+              <div className="flex justify-between text-white/70"><span>Subtotal</span><span className="font-mono-num text-white">₹{subtotal}</span></div>
+              <div className="flex justify-between text-white/70">
+                <span>Delivery</span>
+                <span className={`font-mono-num font-bold ${deliveryFee === 0 ? 'text-[#C7F249]' : 'text-white'}`}>
+                  {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
+                </span>
               </div>
-            ))}
-            {items.length > 3 && <p className="text-xs text-dark-400">+{items.length - 3} more items</p>}
-          </div>
-          <div className="space-y-2 pt-3 border-t border-dark-100 text-sm">
-            <div className="flex justify-between text-dark-600"><span>Subtotal</span><span>₹{subtotal}</span></div>
-            <div className="flex justify-between text-dark-600">
-              <span>Delivery</span>
-              <span className={deliveryFee === 0 ? 'text-green-600' : ''}>
-                {deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`}
-              </span>
+              {couponDiscount > 0 && <div className="flex justify-between text-[#C7F249]"><span>Coupon</span><span className="font-mono-num">-₹{couponDiscount}</span></div>}
+              <div className="flex justify-between font-display font-bold text-base pt-3 border-t border-white/15">
+                <span>{payMethod === 'COD' ? 'Payable on delivery' : `Pay via ${payMethod}`}</span>
+                <span className="font-mono-num text-xl text-[#C7F249]">₹{total}</span>
+              </div>
             </div>
-            {couponDiscount > 0 && <div className="flex justify-between text-green-600"><span>Coupon</span><span>-₹{couponDiscount}</span></div>}
-            <div className="flex justify-between font-bold text-dark-900 text-base pt-2 border-t border-dark-100">
-              <span>Payable on delivery</span><span>₹{total}</span>
+            <div className="flex items-center gap-2 mt-4 bg-white/[0.08] border border-white/10 rounded-2xl px-3.5 py-2.5">
+              <ShieldCheck size={14} className="text-[#C7F249]" />
+              <span className="text-xs text-white/80 font-medium">12–20 min express drop · Simulated Demo Checkout</span>
             </div>
-          </div>
-          <div className="flex items-center gap-2 mt-4 bg-green-50 rounded-xl px-3 py-2">
-            <span className="text-green-500">⚡</span>
-            <span className="text-xs text-green-700 font-medium">Delivery in 15–25 minutes</span>
           </div>
         </div>
       </div>

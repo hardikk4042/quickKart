@@ -32,27 +32,27 @@ export default function AdminLayout() {
   const isActive = (to) => to === '/admin' ? pathname === '/admin' : pathname.startsWith(to);
 
   const Sidebar = () => (
-    <aside className="w-60 bg-dark-900 h-screen flex flex-col">
+    <aside className="w-64 bg-[#0D0D0D] h-screen flex flex-col border-r border-white/10">
       {/* Logo */}
-      <div className="flex items-center gap-2.5 px-5 py-5 border-b border-dark-700">
-        <div className="w-9 h-9 bg-brand-500 rounded-xl flex items-center justify-center shadow-brand flex-shrink-0">
-          <Zap size={18} fill="currentColor" className="text-dark-900" />
+      <div className="flex items-center gap-2.5 px-5 py-5 border-b border-white/10">
+        <div className="w-9 h-9 bg-[#C7F249] rounded-xl flex items-center justify-center flex-shrink-0">
+          <Zap size={18} fill="currentColor" className="text-[#0D0D0D]" />
         </div>
         <div>
-          <p className="font-extrabold text-white text-sm leading-tight">QuickKart</p>
-          <p className="text-dark-400 text-xs">Admin Panel</p>
+          <p className="font-display font-bold text-white text-sm leading-tight">QuickKart</p>
+          <p className="font-mono-num text-[#C7F249] text-[10px] uppercase tracking-widest">Admin HQ</p>
         </div>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-0.5">
+      <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
         {NAV.map(({ to, icon: Icon, label }) => (
           <Link key={to} to={to}
             onClick={() => setSidebarOpen(false)}
-            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all
-                        ${isActive(to) ? 'bg-brand-500 text-dark-900' : 'text-dark-300 hover:bg-dark-700 hover:text-white'}`}
+            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm font-semibold transition-all duration-200
+                        ${isActive(to) ? 'bg-[#C7F249] text-[#0D0D0D]' : 'text-white/65 hover:bg-white/10 hover:text-white'}`}
           >
-            <Icon size={17} />
+            <Icon size={16} />
             {label}
           </Link>
         ))}
@@ -77,7 +77,7 @@ export default function AdminLayout() {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-dark-50">
+    <div className="flex h-screen overflow-hidden bg-white">
       {/* Desktop sidebar */}
       <div className="hidden lg:flex flex-shrink-0">
         <Sidebar />
@@ -96,26 +96,26 @@ export default function AdminLayout() {
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top bar */}
-        <header className="bg-white border-b border-dark-100 px-4 sm:px-6 h-14 flex items-center justify-between flex-shrink-0">
-          <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 hover:bg-dark-50 rounded-xl">
+        <header className="bg-white/85 backdrop-blur-xl border-b border-black/[0.06] px-4 sm:px-6 h-14 flex items-center justify-between flex-shrink-0">
+          <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 hover:bg-black/[0.04] rounded-xl">
             <Menu size={20} />
           </button>
-          <nav className="hidden sm:flex items-center gap-1.5 text-xs text-dark-400">
-            <span>Admin</span>
+          <nav className="hidden sm:flex items-center gap-1.5 font-mono-num text-xs text-dark-400">
+            <span>ADMIN</span>
             <ChevronRight size={12} />
-            <span className="text-dark-900 font-medium capitalize">
+            <span className="text-dark-900 font-bold uppercase">
               {pathname.split('/').pop() || 'Dashboard'}
             </span>
           </nav>
           <div className="flex items-center gap-2 ml-auto">
-            <Link to="/" target="_blank" className="text-xs text-dark-500 hover:text-dark-900 border border-dark-200 px-3 py-1.5 rounded-lg transition-colors">
+            <Link to="/" target="_blank" className="text-xs font-bold text-dark-900 hover:bg-[#0D0D0D] hover:text-white border border-black/[0.1] px-3.5 py-1.5 rounded-full transition-colors">
               View Store ↗
             </Link>
           </div>
         </header>
 
         {/* Content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <main key={pathname} className="flex-1 overflow-y-auto p-4 sm:p-6 bg-white page-enter">
           <Outlet />
         </main>
       </div>

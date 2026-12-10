@@ -187,9 +187,9 @@ export const productAPI = {
     return res.products;
   },
 
-  // Trending = sorted by review count (popularity proxy)
+  // Trending = featured + popular items
   getTrending: async () => {
-    const res = await productAPI.getProducts({ sort: 'popular', limit: 10 });
+    const res = await productAPI.getProducts({ isFeatured: 'true', limit: 10 });
     return res.products;
   },
 
@@ -205,9 +205,9 @@ export const productAPI = {
     return res.products;
   },
 
-  // Fresh picks = newest products
+  // Fresh picks = fruits & vegetables
   getFreshPicks: async () => {
-    const res = await productAPI.getProducts({ sort: 'newest', limit: 10 });
+    const res = await productAPI.getProducts({ categorySlug: 'fruits-vegetables', limit: 10 });
     return res.products;
   },
 

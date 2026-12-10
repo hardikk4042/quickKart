@@ -11,8 +11,20 @@
 const { Router } = require('express');
 const { reviewController } = require('./review.controller');
 const { authenticate } = require('../../middleware/auth.middleware');
+const { isMongoConnected } = require('../../config/mongodb');
 
 const router = Router();
+
+router.use((_req, res, next) => {
+  if (!isMongoConnected()) {
+    return res.status(503).json({
+      success: false,
+      message: 'Reviews service is unavailable (MongoDB not connected)',
+      error: { code: 'SERVICE_UNAVAILABLE' },
+    });
+  }
+  return next();
+});
 
 // ── Public routes (no login required) ──────────────────────
 // GET /api/reviews/product/:productId        — list all reviews for a product

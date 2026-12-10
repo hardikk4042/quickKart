@@ -3,9 +3,13 @@
   "version": "1.0.0",
   "description": "QuickKart Backend Engineering Service",
   "main": "src/server.js",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "postinstall": "prisma generate",
     "test": "jest --runInBand --forceExit",
     "test:unit": "jest tests/unit --runInBand --forceExit",
     "test:int": "jest tests/integration --runInBand --forceExit",
@@ -18,6 +22,8 @@
     "verbose": true
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@prisma/adapter-neon": "^7.10.1",
     "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.9.1",
     "bcryptjs": "^2.4.3",
@@ -31,6 +37,7 @@
     "morgan": "^1.10.0",
     "nodemailer": "^10.6.5",
     "pg": "^8.23.0",
+    "ws": "^8.23.2",
     "zod": "^3.25.76"
   },
   "devDependencies": {

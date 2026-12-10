@@ -4,37 +4,37 @@ import { Zap, Heart, ShieldCheck, Truck, RefreshCw, Mail, Phone } from 'lucide-r
 
 export default function Footer() {
   return (
-    <footer className="bg-dark-900 text-dark-100 border-t border-dark-800 pt-12 pb-24 md:pb-12 mt-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+    <footer className="bg-[#0D0D0D] text-dark-100 border-t border-white/10 pt-14 pb-24 md:pb-12 mt-16 relative overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Trust Badges */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pb-10 border-b border-dark-800">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-brand-500/10 text-brand-400 flex items-center justify-center flex-shrink-0">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-10 border-b border-white/10">
+          <div className="flex items-center gap-3.5 bg-white/[0.04] border border-white/10 rounded-2xl p-4">
+            <div className="w-10 h-10 rounded-xl bg-[#C7F249]/15 text-[#C7F249] flex items-center justify-center flex-shrink-0">
               <Truck size={20} />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-white">Superfast 10-30 Min Delivery</h4>
-              <p className="text-xs text-dark-400">Delivered hot & fresh to your doorstep</p>
+              <h4 className="font-display text-sm font-bold text-white">12-Min Express Drop</h4>
+              <p className="text-xs text-white/55">Delivered crisp &amp; cold to your door</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-green-500/10 text-green-400 flex items-center justify-center flex-shrink-0">
+          <div className="flex items-center gap-3.5 bg-white/[0.04] border border-white/10 rounded-2xl p-4">
+            <div className="w-10 h-10 rounded-xl bg-brand-500/15 text-brand-400 flex items-center justify-center flex-shrink-0">
               <ShieldCheck size={20} />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-white">100% Quality & Freshness</h4>
-              <p className="text-xs text-dark-400">Directly from verified local partners</p>
+              <h4 className="font-display text-sm font-bold text-white">100% Verified Freshness</h4>
+              <p className="text-xs text-white/55">Directly from curated dark stores</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center flex-shrink-0">
+          <div className="flex items-center gap-3.5 bg-white/[0.04] border border-white/10 rounded-2xl p-4">
+            <div className="w-10 h-10 rounded-xl bg-sky-400/15 text-sky-400 flex items-center justify-center flex-shrink-0">
               <RefreshCw size={20} />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-white">Instant Support & Refund</h4>
-              <p className="text-xs text-dark-400">Hassle-free resolutions in app</p>
+              <h4 className="font-display text-sm font-bold text-white">Instant Support &amp; Refund</h4>
+              <p className="text-xs text-white/55">Zero-drama resolutions in seconds</p>
             </div>
           </div>
         </div>

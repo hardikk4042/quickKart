@@ -27,30 +27,30 @@ export default function StoreLayout() {
   const isActive = (to) => to === '/store' ? pathname === '/store' : pathname.startsWith(to);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-dark-50">
+    <div className="flex h-screen overflow-hidden bg-white">
       {/* Sidebar */}
-      <aside className="w-56 bg-white border-r border-dark-100 flex flex-col hidden md:flex">
-        <div className="flex items-center gap-2.5 px-5 py-5 border-b border-dark-100">
-          <div className="w-9 h-9 bg-brand-500 rounded-xl flex items-center justify-center shadow-brand">
-            <Zap size={18} fill="currentColor" className="text-dark-900" />
+      <aside className="w-60 bg-white border-r border-black/[0.07] flex flex-col hidden md:flex">
+        <div className="flex items-center gap-2.5 px-5 py-5 border-b border-black/[0.06]">
+          <div className="w-9 h-9 bg-[#0D0D0D] rounded-xl flex items-center justify-center">
+            <Zap size={18} fill="currentColor" className="text-[#C7F249]" />
           </div>
           <div>
-            <p className="font-extrabold text-dark-900 text-sm">QuickKart</p>
-            <p className="text-dark-400 text-xs">Store Manager</p>
+            <p className="font-display font-bold text-dark-900 text-sm leading-tight">QuickKart</p>
+            <p className="font-mono-num text-dark-400 text-[10px] uppercase tracking-widest">Store Ops</p>
           </div>
         </div>
-        <nav className="flex-1 py-4 px-3 space-y-0.5">
+        <nav className="flex-1 py-4 px-3 space-y-1">
           {NAV.map(({ to, icon: Icon, label }) => (
             <Link
               key={to}
               to={to}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 ${
                 isActive(to)
-                  ? 'bg-brand-500 text-dark-900'
-                  : 'text-dark-500 hover:bg-dark-50 hover:text-dark-900'
+                  ? 'bg-[#0D0D0D] text-[#C7F249]'
+                  : 'text-dark-500 hover:bg-black/[0.04] hover:text-dark-900'
               }`}
             >
-              <Icon size={17} /> {label}
+              <Icon size={16} /> {label}
             </Link>
           ))}
         </nav>
@@ -69,7 +69,7 @@ export default function StoreLayout() {
       </aside>
 
       {/* Main Content Viewport */}
-      <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+      <main key={pathname} className="flex-1 overflow-y-auto p-4 sm:p-6 bg-white page-enter">
         <Outlet />
       </main>
     </div>

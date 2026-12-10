@@ -1,7 +1,8 @@
 // src/App.jsx
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { ArrowUp } from 'lucide-react';
 import SplashScreen from '@components/common/SplashScreen';
 
 // Layout
@@ -9,6 +10,8 @@ import Navbar from '@components/navbar/Navbar';
 import BottomNav from '@components/navbar/BottomNav';
 import Footer from '@components/common/Footer';
 import LocationPicker from '@components/common/LocationPicker';
+import CartSuggestionsToast from '@components/cart/CartSuggestionsToast';
+import ProductPortalOverlay from '@components/common/ProductPortalOverlay';
 import ProtectedRoute from '@routes/ProtectedRoute';
 
 // Pages
@@ -53,16 +56,42 @@ import StoreInventory from '@/storeManager/StoreInventory';
 // Delivery
 import DeliveryDashboard from '@/delivery/DeliveryDashboard';
 
-// Layout wrapper for customer pages (with navbar + bottom nav + footer)
+function ScrollToTopButton() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 420);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  if (!visible) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label="Scroll to top"
+      className="fixed bottom-24 md:bottom-6 left-4 z-30 glass rounded-full px-3.5 py-2 text-xs font-semibold text-dark-800
+                 flex items-center gap-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.10)] hover:-translate-y-0.5 transition-transform duration-150"
+    >
+      <ArrowUp size={13} /> Top
+    </button>
+  );
+}
+
+// Layout wrapper for customer pages (with navbar + bottom nav + footer + smooth page transition)
 function CustomerLayout({ children }) {
+  const { pathname } = useLocation();
   return (
     <>
       <Navbar />
-      <main className="min-h-screen bg-dark-50">
+      <main key={pathname} className="min-h-screen bg-white page-enter">
         {children}
       </main>
       <Footer />
       <BottomNav />
+      <ScrollToTopButton />
+      <CartSuggestionsToast />
       <LocationPicker />
     </>
   );
@@ -137,14 +166,20 @@ function AppRoutes() {
 }
 
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() => !sessionStorage.getItem('qk_splash_seen'));
+
+  const handleSplashDone = () => {
+    sessionStorage.setItem('qk_splash_seen', '1');
+    setShowSplash(false);
+  };
 
   return (
     <BrowserRouter>
-      {/* Splash screen — renders on top of everything, unmounts itself after animation */}
-      {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
+      {/* Splash screen — only once per session for instant subsequent loads */}
+      {showSplash && <SplashScreen onDone={handleSplashDone} />}
 
       <AppRoutes />
+      <ProductPortalOverlay />
       <Toaster
         position="top-right"
         toastOptions={{

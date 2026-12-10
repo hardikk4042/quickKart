@@ -78,8 +78,13 @@ export default function StoreDashboard() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-end">
-        <h1 className="text-2xl font-extrabold text-dark-900">Store Dashboard</h1>
-        <Link to="/store/orders" className="btn-primary text-xs px-4 py-2">
+        <div>
+          <p className="font-mono-num text-[10px] font-bold uppercase tracking-widest text-dark-400 mb-1">OPERATIONS</p>
+          <h1 className="font-display text-3xl font-bold text-dark-900">
+            Store <span className="font-serif-italic font-normal text-4xl text-dark-700">Dashboard</span>
+          </h1>
+        </div>
+        <Link to="/store/orders" className="btn-primary text-xs px-4 py-2.5">
           Manage All Store Orders
         </Link>
       </div>

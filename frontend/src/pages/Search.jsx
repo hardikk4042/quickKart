@@ -3,11 +3,14 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { SlidersHorizontal, X, RotateCcw } from 'lucide-react';
+import { SlidersHorizontal, X, RotateCcw, Sparkles, ShoppingBag } from 'lucide-react';
 import { productAPI, categoryAPI } from '@services/product.api';
+import { aiAPI } from '@services/ai.api';
+import { useCart } from '@hooks/useCart';
 import ProductCard from '@components/product/ProductCard';
 import { ProductGridSkeleton } from '@components/common/SkeletonLoader';
 import EmptyState, { ErrorState } from '@components/common/EmptyState';
+import toast from 'react-hot-toast';
 
 const SORT_OPTIONS = [
   { value: 'relevance',  label: 'Relevance' },
@@ -18,6 +21,15 @@ const SORT_OPTIONS = [
 ];
 
 const PAGE_LIMIT = 20;
+
+function looksLikeNaturalLanguage(q) {
+  if (!q) return false;
+  const lower = q.toLowerCase();
+  if (/(ingredients|recipe|combo|under|below|less than|breakfast|chai time|movie|party|healthy|sick|cold|cough|sandwich)/i.test(lower)) {
+    return true;
+  }
+  return q.trim().split(/\s+/).length >= 3;
+}
 
 function validateRupeeRange(minStr, maxStr) {
   const minTrim = minStr.trim();
@@ -52,10 +64,15 @@ export default function Search() {
   const maxPrice = params.get('maxPrice') || '';
   const sort     = params.get('sort') || 'relevance';
   const page     = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
+  const aiParam  = params.get('ai');
+  const isAiMode = aiParam === '1' || (aiParam !== '0' && looksLikeNaturalLanguage(query));
+
+  const { addToCart } = useCart();
 
   const [categories, setCategories]     = useState([]);
   const [results, setResults]           = useState([]);
   const [pagination, setPagination]     = useState({ page: 1, totalPages: 1, total: 0 });
+  const [aiMeta, setAiMeta]             = useState(null);
   const [loading, setLoading]           = useState(false);
   const [error, setError]               = useState(null);
   const [showFilter, setShowFilter]     = useState(true);
@@ -86,6 +103,7 @@ export default function Search() {
     if (!hasActiveFilters) {
       setResults([]);
       setPagination({ page: 1, totalPages: 1, total: 0 });
+      setAiMeta(null);
       setError(null);
       return;
     }
@@ -94,6 +112,7 @@ export default function Search() {
     if (validationErr) {
       setPriceError(validationErr);
       setResults([]);
+      setAiMeta(null);
       setError(null);
       return;
     }
@@ -101,23 +120,36 @@ export default function Search() {
     setLoading(true);
     setError(null);
     try {
-      const res = await productAPI.search(query, {
-        categorySlug: category || undefined,
-        minPrice: minPrice !== '' ? minPrice : undefined,
-        maxPrice: maxPrice !== '' ? maxPrice : undefined,
-        sort,
-        page,
-        limit: PAGE_LIMIT,
-      });
-      setResults(res.products || []);
-      setPagination(res.pagination || { page: 1, totalPages: 1, total: res.total || 0 });
+      if (isAiMode && query && !category && minPrice === '' && maxPrice === '') {
+        const aiRes = await aiAPI.smartSearch(query, PAGE_LIMIT);
+        setResults(aiRes.products || []);
+        setPagination({ page: 1, totalPages: 1, total: (aiRes.products || []).length });
+        setAiMeta({
+          intentSummary: aiRes.intentSummary,
+          keywords: aiRes.keywords || [],
+          maxPriceRupees: aiRes.maxPriceRupees,
+        });
+      } else {
+        setAiMeta(null);
+        const res = await productAPI.search(query, {
+          categorySlug: category || undefined,
+          minPrice: minPrice !== '' ? minPrice : undefined,
+          maxPrice: maxPrice !== '' ? maxPrice : undefined,
+          sort,
+          page,
+          limit: PAGE_LIMIT,
+        });
+        setResults(res.products || []);
+        setPagination(res.pagination || { page: 1, totalPages: 1, total: res.total || 0 });
+      }
     } catch (err) {
       setResults([]);
+      setAiMeta(null);
       setError(err.message || 'Failed to load products');
     } finally {
       setLoading(false);
     }
-  }, [query, category, minPrice, maxPrice, sort, page, hasActiveFilters]);
+  }, [query, category, minPrice, maxPrice, sort, page, hasActiveFilters, isAiMode]);
 
   useEffect(() => {
     document.title = query ? `"${query}" — QuickKart Search` : 'Search & Discover — QuickKart';
@@ -165,14 +197,18 @@ export default function Search() {
         <div>
           {query ? (
             <>
-              <h1 className="text-xl font-bold text-dark-900">Results for "{query}"</h1>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-dark-900">
+                Results for <span className="font-serif-italic font-normal text-3xl sm:text-4xl text-dark-700">"{query}"</span>
+              </h1>
               <p className="text-sm text-dark-400">
                 {loading ? 'Searching...' : `${totalCount} product${totalCount === 1 ? '' : 's'} found`}
               </p>
             </>
           ) : hasActiveFilters ? (
             <>
-              <h1 className="text-xl font-bold text-dark-900">Filtered Products</h1>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-dark-900">
+                Filtered <span className="font-serif-italic font-normal text-3xl sm:text-4xl text-dark-700">Products</span>
+              </h1>
               <p className="text-sm text-dark-400">
                 {loading ? 'Loading...' : `${totalCount} product${totalCount === 1 ? '' : 's'} found`}
               </p>
@@ -183,6 +219,19 @@ export default function Search() {
         </div>
 
         <div className="flex items-center gap-2">
+          {query && (
+            <button
+              type="button"
+              onClick={() => updateParams({ ai: isAiMode ? '0' : '1' })}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-semibold transition-all
+                ${isAiMode
+                  ? 'bg-amber-50 border-amber-300 text-amber-800'
+                  : 'bg-white border-dark-200 text-dark-600 hover:border-amber-300'}`}
+            >
+              <Sparkles size={14} className={isAiMode ? 'text-amber-500' : ''} />
+              {isAiMode ? 'AI Search On' : 'Try AI Search'}
+            </button>
+          )}
           {hasActiveFilters && (
             <button
               type="button"
@@ -290,6 +339,39 @@ export default function Search() {
 
         {/* Main */}
         <div className="flex-1 min-w-0">
+          {/* AI Intent Banner */}
+          {aiMeta && results.length > 0 && !loading && (
+            <div className="mb-5 bg-amber-50/80 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-amber-900 flex items-center gap-1.5">
+                  <Sparkles size={15} className="text-amber-500" /> {aiMeta.intentSummary}
+                </p>
+                {aiMeta.keywords?.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {aiMeta.keywords.map((kw) => (
+                      <span key={kw} className="text-[11px] bg-white border border-amber-200 text-amber-800 px-2 py-0.5 rounded-full font-medium">
+                        {kw}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const inStock = results.filter((p) => p.inStock);
+                  inStock.forEach((p) => addToCart(p, { showSuggestions: false }));
+                  if (inStock.length > 0) {
+                    toast.success(`Added ${inStock.length} items to cart`);
+                  }
+                }}
+                className="btn-primary px-4 py-2 text-xs font-bold flex items-center gap-1.5 flex-shrink-0"
+              >
+                <ShoppingBag size={14} /> Add Bundle ({results.filter((p) => p.inStock).length})
+              </button>
+            </div>
+          )}
+
           {/* Sort bar */}
           <div className="flex items-center gap-2 mb-5 overflow-x-auto no-scrollbar pb-1">
             {SORT_OPTIONS.map((opt) => (

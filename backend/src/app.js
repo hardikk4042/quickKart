@@ -27,15 +27,39 @@ const productsRoutes     = require('./modules/products/product.routes');
 const inventoryRoutes    = require('./modules/inventory/inventory.routes');
 const ordersRoutes       = require('./modules/orders/orders.routes');
 const reviewsRoutes      = require('./modules/reviews/review.routes');
+const aiRoutes           = require('./modules/ai/ai.routes');
 
 const app = express();
+
+// Trust Vercel / reverse-proxy headers (X-Forwarded-For, X-Forwarded-Proto)
+app.set('trust proxy', 1);
 
 // ── Security headers ─────────────────────────────────────────
 app.use(helmet());
 
 // ── CORS ─────────────────────────────────────────────────────
+const allowedOrigins = new Set(
+  (env.CORS_ORIGIN || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean)
+);
+for (const vercelHost of [
+  process.env.VERCEL_URL,
+  process.env.VERCEL_BRANCH_URL,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+]) {
+  if (vercelHost) allowedOrigins.add(`https://${vercelHost}`);
+}
+
 app.use(cors({
-  origin: env.CORS_ORIGIN,
+  origin(origin, callback) {
+    // Allow same-origin / server-to-server requests with no Origin header
+    if (!origin || allowedOrigins.has(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
   credentials: true,
 }));
 
@@ -66,6 +90,7 @@ app.use('/api/products',   productsRoutes);
 app.use('/api/inventory',  inventoryRoutes);
 app.use('/api/orders',     ordersRoutes);
 app.use('/api/reviews',    reviewsRoutes);
+app.use('/api/ai',         aiRoutes);
 
 // ── 404 for unknown routes ───────────────────────────────────
 app.use((_req, res) => {

@@ -1,31 +1,25 @@
 // src/pages/Home.jsx
-// Main store discovery landing page featuring location header, banner, categories, and curated sections
+// Awwwards + MANA-inspired Editorial Storefront on Pure White Canvas
 
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { productAPI, categoryAPI } from '@services/product.api';
 import CategoryCard from '@components/common/CategoryCard';
 import HeroBanner from '@components/common/HeroBanner';
 import ProductSection from '@components/product/ProductSection';
-import useLocationStore from '@store/locationStore';
-import useUiStore from '@store/uiStore';
 
-// Fallback category appearance when the DB category doesn't have colour/icon metadata
-// (the schema only stores imageUrl, not emoji icon / bg colour)
 const CATEGORY_STYLE_FALLBACKS = {
-  // ── Existing categories ────────────────────────────────────
-  'fruits-vegetables':       { icon: '🥦', bg: '#DCFCE7' },
-  'dairy-breakfast':         { icon: '🥛', bg: '#DBEAFE' },
-  'snacks':                  { icon: '🍿', bg: '#FEF3C7' },
+  'fruits-vegetables':       { icon: '🥦', bg: '#EBF8DF' },
+  'dairy-breakfast':         { icon: '🥛', bg: '#E6F0FF' },
+  'snacks':                  { icon: '🍿', bg: '#FFF4D6' },
   'beverages':               { icon: '🧃', bg: '#EDE9FE' },
-  'instant-food':            { icon: '🍜', bg: '#FEE2E2' },
+  'instant-food':            { icon: '🍜', bg: '#FFE8E8' },
   'personal-care':           { icon: '🧴', bg: '#FCE7F3' },
-  'household':               { icon: '🧹', bg: '#CFFAFE' },
-  'bakery':                  { icon: '🍞', bg: '#FEF3C7' },
-  'stationery':              { icon: '📝', bg: '#E0E7FF' },
-  'electronics':             { icon: '🔌', bg: '#F3F4F6' },
-  // ── New Phase 5 categories ─────────────────────────────────
+  'household':               { icon: '🧹', bg: '#E0F7FA' },
+  'bakery':                  { icon: '🍞', bg: '#FFF0DB' },
+  'stationery':              { icon: '📝', bg: '#E8ECFF' },
+  'electronics':             { icon: '🔌', bg: '#F1F5F9' },
   'atta-rice-dals':          { icon: '🌾', bg: '#FEF9C3' },
   'oil-ghee-masala':         { icon: '🫙', bg: '#FEF3C7' },
   'biscuits-cookies':        { icon: '🍪', bg: '#FEF3C7' },
@@ -33,7 +27,7 @@ const CATEGORY_STYLE_FALLBACKS = {
   'breakfast-sauces':        { icon: '🥣', bg: '#F0FDF4' },
   'packaged-food':           { icon: '📦', bg: '#F1F5F9' },
   'tea-coffee':              { icon: '☕', bg: '#FEF3C7' },
-  'ice-cream-frozen':        { icon: '🍦', bg: '#EDE9FE' },
+  'ice-cream-frozen':        { icon: '🍦', bg: '#E0F2FE' },
   'meat-seafood':            { icon: '🍗', bg: '#FEE2E2' },
   'baby-care':               { icon: '👶', bg: '#FEF9C3' },
   'home-kitchen':            { icon: '🏠', bg: '#F0FDF4' },
@@ -53,16 +47,23 @@ function enrichCategory(cat) {
   };
 }
 
+const MARQUEE_ITEMS = [
+  '⚡ 12-MIN EXPRESS DROP',
+  '✨ AI RECIPE BUNDLER',
+  '🥑 FARM-FRESH PRODUCE',
+  '🍦 FROST-READY DELIVERY',
+  '🚫 ZERO SURGE DRAMA',
+  '🛒 SMART CART PAIRINGS',
+];
+
 export default function Home() {
-  const { selectedAddress } = useLocationStore();
-  const { setLocationPickerOpen } = useUiStore();
   const [categories, setCategories] = useState([]);
   const [sections, setSections] = useState({ trending: [], bestSellers: [], deals: [], fresh: [] });
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = 'QuickKart — Everything you need. Delivered fast.';
+    document.title = 'QuickKart — Groceries, faster than your cravings.';
     (async () => {
       try {
         const [cats, trending, bestSellers, deals, fresh] = await Promise.all([
@@ -83,89 +84,136 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-8 pb-24 md:pb-8">
-      {/* Delivery badge */}
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => setLocationPickerOpen(true)}
-          className="flex items-center gap-2 text-left group"
-        >
-          <div>
-            <p className="text-xs text-dark-400 font-medium">Delivering to</p>
-            <div className="flex items-center gap-1">
-              <p className="text-base font-bold text-dark-900">{selectedAddress?.label || 'Select Location'}</p>
-              <ChevronDown size={16} className="text-dark-500 group-hover:text-dark-800 transition-colors" />
-            </div>
-            <p className="text-xs text-dark-400">{selectedAddress ? `${selectedAddress.city} - ${selectedAddress.pincode}` : 'Choose a delivery address'}</p>
-          </div>
-        </button>
-        <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-xl px-3 py-2">
-          <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-          <span className="text-xs font-semibold text-green-700">10–30 min</span>
-        </div>
-      </div>
+    <div className="bg-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12 space-y-12">
+        {/* Asymmetric Awwwards Bento Hero */}
+        <HeroBanner />
 
-      {/* Hero Banner */}
-      <HeroBanner />
-
-      {/* Categories */}
-      <section>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="section-title">Shop by Category</h2>
-          <button onClick={() => navigate('/category')} className="text-xs font-semibold text-dark-500 hover:text-brand-600 transition-colors">
-            All categories →
-          </button>
-        </div>
-        {loading ? (
-          <div className="grid grid-cols-5 sm:grid-cols-10 gap-3 sm:gap-4">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <div key={i} className="flex flex-col items-center gap-2">
-                <div className="w-12 h-12 rounded-2xl bg-dark-100 animate-pulse" />
-                <div className="h-3 w-16 bg-dark-100 animate-pulse rounded" />
-              </div>
+        {/* Kinetic Editorial Marquee */}
+        <div className="overflow-hidden border-y border-black/[0.07] py-3 -mx-4 sm:mx-0 sm:rounded-2xl sm:border sm:bg-neutral-50/60">
+          <div className="animate-marquee flex items-center gap-8">
+            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
+              <span key={idx} className="font-mono-num text-xs font-bold tracking-wider text-dark-800 whitespace-nowrap flex items-center gap-8">
+                {item}
+                <span className="text-dark-300">/</span>
+              </span>
             ))}
           </div>
-        ) : (
-          <div className="grid grid-cols-5 sm:grid-cols-10 gap-3 sm:gap-4">
-            {categories.slice(0, 10).map(cat => <CategoryCard key={cat.id} category={cat} />)}
-          </div>
-        )}
-      </section>
-
-      {/* Promo strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {[
-          { bg: 'from-yellow-50 to-amber-50 border-amber-200',   icon: '⚡', label: 'Express Delivery',  sub: 'In 10–30 minutes' },
-          { bg: 'from-green-50 to-emerald-50 border-green-200',  icon: '✅', label: 'Fresh & Quality',   sub: 'Sourced daily' },
-          { bg: 'from-blue-50 to-indigo-50 border-blue-200',     icon: '💸', label: 'Best Prices',       sub: 'No hidden charges' },
-        ].map(p => (
-          <div key={p.label} className={`flex items-center gap-3 bg-gradient-to-br ${p.bg} border rounded-2xl px-4 py-3`}>
-            <span className="text-2xl">{p.icon}</span>
-            <div>
-              <p className="font-bold text-sm text-dark-900">{p.label}</p>
-              <p className="text-xs text-dark-500">{p.sub}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Product sections */}
-      <ProductSection title="🔥 Trending Near You"  subtitle="Most ordered this week" products={sections.trending}    isLoading={loading} seeAllHref="/search?sort=trending" />
-      <ProductSection title="⭐ Best Sellers"        subtitle="Community favourites"   products={sections.bestSellers} isLoading={loading} seeAllHref="/search?sort=popular" />
-      <ProductSection title="🌿 Fresh Picks"         subtitle="Straight from the farm"  products={sections.fresh}       isLoading={loading} seeAllHref="/category/fruits-vegetables" />
-      <ProductSection title="🏷️ Top Deals"           subtitle="Up to 40% off today"     products={sections.deals}       isLoading={loading} seeAllHref="/search?sort=discount" />
-
-      {/* Brand banner */}
-      <div className="bg-gradient-hero rounded-3xl p-8 sm:p-12 flex flex-col sm:flex-row items-center justify-between gap-6">
-        <div>
-          <p className="text-brand-400 text-sm font-semibold mb-1">About QuickKart</p>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white mb-2">Everything you need.</h2>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-brand-400 mb-4">Delivered fast.</h2>
-          <p className="text-dark-300 text-sm max-w-md">
-            QuickKart brings your essentials in 10–30 minutes. Fresh produce, daily groceries, snacks, and more — right to your door.
-          </p>
         </div>
-        <div className="text-8xl sm:text-9xl opacity-20 select-none">⚡</div>
+
+        {/* Category Dock */}
+        <section>
+          <div className="flex items-end justify-between mb-6">
+            <div>
+              <p className="font-mono-num text-[10px] font-bold uppercase tracking-widest text-dark-400 mb-1">
+                00 / AISLES
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-dark-900 leading-none">
+                Shop by <span className="font-serif-italic font-normal text-3xl sm:text-4xl text-dark-700">craving</span>
+              </h2>
+            </div>
+            <button
+              onClick={() => navigate('/category')}
+              className="text-xs font-bold text-dark-900 hover:bg-[#0D0D0D] hover:text-white border border-black/[0.1] px-3.5 py-2 rounded-full transition-colors flex items-center gap-1"
+            >
+              All 25 aisles <ArrowUpRight size={13} />
+            </button>
+          </div>
+          {loading ? (
+            <div className="grid grid-cols-5 sm:grid-cols-10 gap-3 sm:gap-4">
+              {Array.from({ length: 10 }).map((_, i) => (
+                <div key={i} className="flex flex-col items-center gap-2">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-neutral-100 animate-pulse" />
+                  <div className="h-3 w-14 bg-neutral-100 animate-pulse rounded" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-5 sm:grid-cols-10 gap-3 sm:gap-4">
+              {categories.slice(0, 10).map((cat) => (
+                <CategoryCard key={cat.id} category={cat} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Product Showcases */}
+        <ProductSection
+          indexTag="01 / TRENDING"
+          title="Most"
+          accentWord="obsessed-over"
+          subtitle="What your neighbourhood is ordering right now"
+          products={sections.trending}
+          isLoading={loading}
+          seeAllHref="/search?sort=trending"
+        />
+
+        <ProductSection
+          indexTag="02 / CROWD FAVORITES"
+          title="All-time"
+          accentWord="bestsellers"
+          subtitle="Top-rated staples that never miss"
+          products={sections.bestSellers}
+          isLoading={loading}
+          seeAllHref="/search?sort=popular"
+        />
+
+        <ProductSection
+          indexTag="03 / FARM DROP"
+          title="Crisp &"
+          accentWord="garden-fresh"
+          subtitle="Picked this morning, delivered in minutes"
+          products={sections.fresh}
+          isLoading={loading}
+          seeAllHref="/category/fruits-vegetables"
+        />
+
+        <ProductSection
+          indexTag="04 / STEALS"
+          title="Today's"
+          accentWord="price drops"
+          subtitle="Up to 40% off across essentials"
+          products={sections.deals}
+          isLoading={loading}
+          seeAllHref="/search?sort=discount"
+        />
+
+        {/* Editorial Sassy Manifesto Banner */}
+        <section className="relative rounded-[32px] bg-[#0D0D0D] text-white p-8 sm:p-14 overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-brand-500/25 blur-3xl pointer-events-none"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -left-20 -bottom-20 w-72 h-72 rounded-full bg-[#C7F249]/15 blur-3xl pointer-events-none"
+          />
+          <div className="relative z-10 flex flex-col md:flex-row items-start md:items-end justify-between gap-8">
+            <div className="max-w-xl">
+              <span className="inline-block font-mono-num text-[11px] font-bold uppercase tracking-widest text-[#C7F249] mb-3">
+                THE QUICKKART STANDARD
+              </span>
+              <h2 className="font-display text-3xl sm:text-5xl font-bold leading-[1.05]">
+                Life&apos;s too short for{' '}
+                <span className="font-serif-italic font-normal text-brand-400 text-4xl sm:text-6xl">
+                  45-minute
+                </span>{' '}
+                grocery queues.
+              </h2>
+              <p className="text-white/65 text-sm mt-4 max-w-md leading-relaxed">
+                AI-powered recipe bundles, smart basket pairings, and dark-store dispatch in 12 minutes flat.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/search?q=breakfast+combo&ai=1')}
+              className="px-6 py-3.5 rounded-full bg-[#C7F249] text-dark-900 font-display font-bold text-sm
+                         hover:bg-brand-400 transition-colors flex items-center gap-2 flex-shrink-0"
+            >
+              Try AI Bundle Builder <ArrowUpRight size={16} />
+            </button>
+          </div>
+        </section>
       </div>
     </div>
   );

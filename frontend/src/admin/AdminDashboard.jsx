@@ -38,14 +38,14 @@ const STATS = [
 function StatCard({ stat }) {
   const { label, value, sub, icon: Icon, trend, color, iconColor } = stat;
   return (
-    <div className="bg-white rounded-2xl shadow-card p-5 flex items-start gap-4">
-      <div className={`${color} p-3 rounded-xl flex-shrink-0`}>
+    <div className="spotlight-card bg-white rounded-[24px] border border-black/[0.07] p-5 flex items-start gap-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-0.5 transition-transform duration-300">
+      <div className={`${color} p-3 rounded-2xl flex-shrink-0`}>
         <Icon size={20} className={iconColor} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-2xl font-extrabold text-dark-900">{value}</p>
-        <p className="text-sm font-medium text-dark-600">{label}</p>
-        <div className={`flex items-center gap-1 text-xs mt-1 ${trend === 'up' ? 'text-green-600' : 'text-amber-600'}`}>
+        <p className="font-mono-num text-2xl font-bold text-dark-900">{value}</p>
+        <p className="font-display text-sm font-semibold text-dark-600">{label}</p>
+        <div className={`flex items-center gap-1 text-xs mt-1 font-medium ${trend === 'up' ? 'text-green-600' : 'text-amber-600'}`}>
           {trend === 'up' ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
           {sub}
         </div>
@@ -75,10 +75,13 @@ export default function AdminDashboard() {
   const lowStock = products.filter(p => p.inStock && p.reviewCount < 100);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 page-enter">
       <div>
-        <h1 className="text-2xl font-extrabold text-dark-900">Dashboard</h1>
-        <p className="text-dark-400 text-sm">Welcome back — here's what's happening today.</p>
+        <p className="font-mono-num text-[10px] font-bold uppercase tracking-widest text-dark-400 mb-1">CONTROL CENTER</p>
+        <h1 className="font-display text-3xl font-bold text-dark-900">
+          Admin <span className="font-serif-italic font-normal text-4xl text-dark-700">Overview</span>
+        </h1>
+        <p className="text-dark-400 text-sm mt-1">Live store metrics, velocity &amp; order pulse.</p>
       </div>
 
       {/* KPIs */}

@@ -218,6 +218,8 @@ const ordersRepository = {
     couponCode,
     items, // sorted by productId: [{ productId, productName, productImage, unitPrice, quantity, totalPrice, inventoryId }]
     paymentMethod,
+    paymentStatus = 'PENDING',
+    gatewayPaymentId = null,
     initialStatus,
     initialNote,
     onStockConflict,
@@ -272,8 +274,10 @@ const ordersRepository = {
             payment: {
               create: {
                 method: paymentMethod,
-                status: 'PENDING',
+                status: paymentStatus,
                 amount: totalAmount,
+                gatewayPaymentId,
+                paidAt: paymentStatus === 'SUCCESS' ? now : null,
               },
             },
             statusHistory: {
