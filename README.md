@@ -7,7 +7,7 @@
 ![Express](https://img.shields.io/badge/EXPRESS-4.21+-111827?style=for-the-badge&logo=express&logoColor=FFFFFF)
 ![Prisma](https://img.shields.io/badge/PRISMA-7.9+-0F172A?style=for-the-badge&logo=prisma&logoColor=FFFFFF)
 ![Neon PostgreSQL](https://img.shields.io/badge/POSTGRESQL-NEON%20WS-0B1120?style=for-the-badge&logo=postgresql&logoColor=60A5FA)
-![Jest](https://img.shields.io/badge/JEST-29.7%20(100%20TESTS)-1F2937?style=for-the-badge&logo=jest&logoColor=C21325)
+![Jest](https://img.shields.io/badge/JEST-29.7%20(120%20UNIT%20TESTS)-1F2937?style=for-the-badge&logo=jest&logoColor=C21325)
 ![Vercel](https://img.shields.io/badge/VERCEL-LIVE-000000?style=for-the-badge&logo=vercel&logoColor=FFFFFF)
 
 **QuickKart** is a production-ready, full-stack quick-commerce platform engineered for 10–20 minute hyperlocal delivery. The core architecture combines a **Node.js + Express** transactional backend deployed as **Vercel Serverless Functions**, **Neon Serverless PostgreSQL** over WebSockets via **Prisma 7**, **HMAC-SHA256 Email OTP authentication**, a **3-tier AI recommendation and recipe-search engine** (Google Gemini, Hugging Face, and PostgreSQL fallback), and a refined **React + Vite** storefront featuring role-based Admin, Store Manager, and Delivery Partner consoles.
@@ -83,7 +83,7 @@ Every operational module is wired directly to Neon PostgreSQL with zero placehol
 | **Backend** | Node.js 20+, Express 4.21, Zod 3, JSON Web Token (`jsonwebtoken`), `bcryptjs`, `helmet`, `morgan`, Nodemailer 10 |
 | **Database & ORM** | Neon Serverless PostgreSQL + Prisma 7.9 (`@prisma/adapter-neon` over WebSockets), MongoDB + Mongoose 9 (post-delivery reviews) |
 | **AI Providers** | Google Gemini API, Hugging Face Inference Router, PostgreSQL order co-purchase & rule fallback |
-| **Testing & Tooling** | Jest 29.7, Supertest 7.1, Vercel CLI (`vercel.json` + `api/index.js`) |
+| **Testing & Tooling** | Jest 29.7 (14 unit suites / 120 tests + 59 integration tests), Supertest 7.1, Vercel CLI (`vercel.json` + `api/index.js`) |
 
 ---
 
@@ -116,7 +116,7 @@ quickKart/
 │   │       ├── stores/              # Dark store management
 │   │       └── users/               # Authenticated user profile endpoints
 │   └── tests/
-│       ├── unit/                    # 10 Jest unit test suites (100 tests)
+│       ├── unit/                    # 14 Jest unit test suites (120 tests, incl. 5-per-member suites)
 │       └── integration/             # Supertest HTTP + PostgreSQL integration suites
 ├── frontend/
 │   └── src/
@@ -207,27 +207,29 @@ Open **`http://localhost:5173`**. Vite proxies `/api` traffic to `http://localho
 Unit and integration suites can be executed from the **`quickKart/` root** or inside **`quickKart/backend/`**:
 
 ```bash
-# Run all 10 unit suites (100 tests)
+# Run all 14 unit suites (120 unit tests)
 npm run test:unit
 
-# Run targeted Jest suites
+# Run dedicated 5-test suites (one per team member = 20 parameter-sensitive tests)
 cd backend
-npx jest tests/unit/adminUsers.service.test.js
-npx jest tests/unit/ai.service.test.js
-npx jest tests/unit/auth.service.test.js
+npx jest tests/unit/team-hardik.authUsers.test.js
+npx jest tests/unit/team-harprabh.catalogFilters.test.js
+npx jest tests/unit/team-hridayjit.trackingReviews.test.js
+npx jest tests/unit/team-harshvardhan.aiCheckout.test.js
 
-# Run Supertest route integration suites
+# Run Supertest route integration suites (59 tests)
 npm run test:int
 ```
 
 | Suite | Coverage Focus | Cases |
 |---|---|---|
-| `adminUsers.service.test.js` | List, Add, Duplicate Conflict, Update, Delete & Self-Delete Guard | 6 |
-| `ai.service.test.js` | Gemini primary response, PostgreSQL pairings, recipe intent & budget cap | 5 |
-| `auth.service.test.js` | Register/Login OTP lifecycle, welcome email, lockout & resend cooldown | 14 |
-| `authorization.middleware.test.js` | RBAC roles (`ADMIN`, `STORE_MANAGER`, `CUSTOMER`) & ownership checks | 12 |
-| `product.service.test.js` | Catalog filters, search pagination, role-scoped mutations & slugging | 30 |
-| `category.service.test.js` · `addresses.service.test.js` · `users.service.test.js` · `review.service.test.js` · `rateLimit.middleware.test.js` | Category, Geocode/Addresses, Profile, Reviews & Rate Limiting | 33 |
+| `team-hardik.authUsers.test.js` | Hardik (`hardikk4042`) — Auth & Admin User Management CRUD | 5 |
+| `team-harprabh.catalogFilters.test.js` | Harprabh (`Harprabh-singh`) — Catalog Search, Categories & Filters | 5 |
+| `team-hridayjit.trackingReviews.test.js` | Hridayjit (`HridayjitNanda`) — Order Tracking Transitions & Reviews | 5 |
+| `team-harshvardhan.aiCheckout.test.js` | Harshvardhan (`being-hv`) — Checkout Validation, Pricing & AI Engine | 5 |
+| `adminUsers.service.test.js` · `ai.service.test.js` | Admin User Service & AI Suggestions / Smart Search | 11 |
+| `auth.service.test.js` · `authorization.middleware.test.js` | Register/Login OTP, RBAC roles & ownership checks | 26 |
+| `product.service.test.js` · `category.service.test.js` · `addresses.service.test.js` · `users.service.test.js` · `review.service.test.js` · `rateLimit.middleware.test.js` | Catalog, Geocode/Addresses, Profile, Reviews & Rate Limiting | 63 |
 
 ---
 
