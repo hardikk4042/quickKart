@@ -27,3 +27,4 @@ services:
 volumes:
   quickkart_postgres_data:
   quickkart_mongo_data:
+
