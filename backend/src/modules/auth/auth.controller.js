@@ -50,6 +50,26 @@ const authController = {
     }
   },
 
+  async forgotPassword(req, res, next) {
+    try {
+      const { email } = req.body;
+      const result = await authService.forgotPassword({ email });
+      return sendSuccess(res, result, 'Password reset verification code sent to your email.');
+    } catch (err) {
+      return next(err);
+    }
+  },
+
+  async resetPassword(req, res, next) {
+    try {
+      const { challengeId, code, newPassword } = req.body;
+      const result = await authService.resetPassword({ challengeId, code, newPassword });
+      return sendSuccess(res, result, 'Password updated successfully. You can now log in.');
+    } catch (err) {
+      return next(err);
+    }
+  },
+
   async me(req, res, next) {
     try {
       const result = await authService.getMe(req.user.userId);

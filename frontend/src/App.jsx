@@ -27,8 +27,9 @@ import OrderTracking from '@pages/OrderTracking';
 import Orders        from '@pages/Orders';
 import OrderDetails  from '@pages/OrderDetails';
 import Wishlist      from '@pages/Wishlist';
-import Login         from '@pages/Login';
-import Register      from '@pages/Register';
+import Login          from '@pages/Login';
+import Register       from '@pages/Register';
+import ForgotPassword from '@pages/ForgotPassword';
 import Account       from '@pages/Account';
 import EditProfilePage from '@pages/EditProfilePage';
 import AddressesPage from '@pages/AddressesPage';
@@ -110,6 +111,7 @@ function AppRoutes() {
       <Route path="/wishlist" element={<CustomerLayout><Wishlist /></CustomerLayout>} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/account" element={<CustomerLayout><Account /></CustomerLayout>} />
       <Route path="/account/edit" element={<CustomerLayout><ProtectedRoute><EditProfilePage /></ProtectedRoute></CustomerLayout>} />
       <Route path="/account/addresses" element={<CustomerLayout><ProtectedRoute><AddressesPage /></ProtectedRoute></CustomerLayout>} />

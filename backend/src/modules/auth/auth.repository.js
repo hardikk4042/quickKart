@@ -69,6 +69,17 @@ const authRepository = {
     });
   },
 
+  async updatePassword(userId, passwordHash) {
+    return prisma.$transaction(async (tx) => {
+      await tx.refreshToken.deleteMany({ where: { userId } });
+      return tx.user.update({
+        where: { id: userId },
+        data: { passwordHash, isEmailVerified: true },
+        select: SAFE_USER_SELECT,
+      });
+    });
+  },
+
   // ── Email OTP Challenge Queries ──────────────────────────────
 
   async invalidateActiveOtpChallenges(userId, purpose) {

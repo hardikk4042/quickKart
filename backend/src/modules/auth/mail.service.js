@@ -80,18 +80,36 @@ const mailService = {
 
     const from = resolveFromAddress();
     const isRegister = purpose === 'REGISTER';
-    const actionLabel = isRegister ? 'complete your QuickKart registration' : 'sign in to QuickKart';
+    const isPasswordReset = purpose === 'PASSWORD_RESET';
+
+    const actionLabel = isRegister
+      ? 'complete your QuickKart registration'
+      : isPasswordReset
+        ? 'reset your QuickKart password'
+        : 'sign in to QuickKart';
 
     const subject = isRegister
       ? 'Welcome to QuickKart — Verify your email'
-      : 'Your QuickKart login verification code';
+      : isPasswordReset
+        ? 'Reset your QuickKart password — Verification code'
+        : 'Your QuickKart login verification code';
+
+    const introLine = isRegister
+      ? 'Welcome to QuickKart! Everything you need, delivered fast.'
+      : isPasswordReset
+        ? 'We received a request to reset the password for your QuickKart account.'
+        : 'We received a login request for your QuickKart account.';
+
+    const heading = isRegister
+      ? 'Welcome to QuickKart!'
+      : isPasswordReset
+        ? 'Reset Your QuickKart Password'
+        : 'QuickKart Login Verification';
 
     const text = [
       `Hi ${name || 'there'},`,
       '',
-      isRegister
-        ? 'Welcome to QuickKart! Everything you need, delivered fast.'
-        : 'We received a login request for your QuickKart account.',
+      introLine,
       '',
       `Use this 6-digit verification code to ${actionLabel}:`,
       '',
@@ -103,9 +121,9 @@ const mailService = {
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; color: #1a1a1a;">
-        <h2 style="margin-bottom: 8px;">${isRegister ? 'Welcome to QuickKart!' : 'QuickKart Login Verification'}</h2>
+        <h2 style="margin-bottom: 8px;">${heading}</h2>
         <p>Hi ${name || 'there'},</p>
-        <p>${isRegister ? 'Thanks for registering with QuickKart. ' : ''}Use the 6-digit code below to ${actionLabel}:</p>
+        <p>${isRegister ? 'Thanks for registering with QuickKart. ' : ''}${isPasswordReset ? 'Use the 6-digit code below to reset your password:' : `Use the 6-digit code below to ${actionLabel}:`}</p>
         <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; padding: 14px 20px; background: #f4f4f5; border-radius: 10px; display: inline-block; margin: 12px 0;">
           ${code}
         </div>

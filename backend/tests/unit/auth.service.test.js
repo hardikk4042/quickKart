@@ -17,6 +17,7 @@ jest.mock('../../src/modules/auth/auth.repository', () => ({
     findByEmailWithHash: jest.fn(),
     findById: jest.fn(),
     markEmailVerified: jest.fn(),
+    updatePassword: jest.fn(),
     invalidateActiveOtpChallenges: jest.fn(),
     createOtpChallenge: jest.fn(),
     findOtpChallengeById: jest.fn(),
@@ -353,5 +354,81 @@ describe('authService.getMe', () => {
   test('throws 401 when account is inactive', async () => {
     authRepository.findById.mockResolvedValue({ ...mockUser, isActive: false });
     await expect(authService.getMe('user_abc123')).rejects.toMatchObject({ statusCode: 401 });
+  });
+});
+
+describe('authService.forgotPassword & authService.resetPassword', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  test('dispatches PASSWORD_RESET OTP challenge when email exists', async () => {
+    authRepository.findByEmailWithHash.mockResolvedValue({ ...mockUser, passwordHash: 'hashed' });
+    authRepository.invalidateActiveOtpChallenges.mockResolvedValue({ count: 0 });
+    authRepository.createOtpChallenge.mockResolvedValue({});
+    mailService.sendOtpEmail.mockResolvedValue();
+
+    const res = await authService.forgotPassword({ email: mockUser.email });
+
+    expect(res.otpRequired).toBe(true);
+    expect(authRepository.createOtpChallenge).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: mockUser.id, purpose: 'PASSWORD_RESET' })
+    );
+    expect(mailService.sendOtpEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: mockUser.email, purpose: 'PASSWORD_RESET' })
+    );
+  });
+
+  test('throws 404 when forgotPassword is called for non-existent email', async () => {
+    authRepository.findByEmailWithHash.mockResolvedValue(null);
+    await expect(authService.forgotPassword({ email: 'missing@example.com' })).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'USER_NOT_FOUND',
+    });
+  });
+
+  test('rejects LOGIN OTP challenge when submitted to resetPassword', async () => {
+    const challengeId = 'ch_login_1';
+    authRepository.findOtpChallengeById.mockResolvedValue({
+      id: challengeId,
+      userId: mockUser.id,
+      purpose: 'LOGIN',
+      codeDigest: computeOtpDigest(challengeId, '123456'),
+      expiresAt: new Date(Date.now() + 300_000),
+      attempts: 0,
+      maxAttempts: 5,
+      usedAt: null,
+      user: mockUser,
+    });
+
+    await expect(
+      authService.resetPassword({ challengeId, code: '123456', newPassword: 'NewPassword1!' })
+    ).rejects.toMatchObject({ statusCode: 400, code: 'OTP_INVALID_PURPOSE' });
+  });
+
+  test('verifies PASSWORD_RESET OTP atomically, hashes new password, and saves it', async () => {
+    const challengeId = 'ch_reset_1';
+    authRepository.findOtpChallengeById.mockResolvedValue({
+      id: challengeId,
+      userId: mockUser.id,
+      purpose: 'PASSWORD_RESET',
+      codeDigest: computeOtpDigest(challengeId, '004219'),
+      expiresAt: new Date(Date.now() + 300_000),
+      attempts: 0,
+      maxAttempts: 5,
+      usedAt: null,
+      user: mockUser,
+    });
+    authRepository.consumeOtpChallenge.mockResolvedValue(1);
+    bcrypt.hash.mockResolvedValue('$2b$12$newhash');
+    authRepository.updatePassword.mockResolvedValue(mockUser);
+
+    const res = await authService.resetPassword({
+      challengeId,
+      code: '004219',
+      newPassword: 'ResetPass123!',
+    });
+
+    expect(res.reset).toBe(true);
+    expect(bcrypt.hash).toHaveBeenCalledWith('ResetPass123!', 12);
+    expect(authRepository.updatePassword).toHaveBeenCalledWith(mockUser.id, '$2b$12$newhash');
   });
 });

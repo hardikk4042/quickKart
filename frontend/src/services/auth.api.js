@@ -30,6 +30,18 @@ export const authAPI = {
     return body.data;
   },
 
+  // POST /api/auth/forgot-password -> returns { otpRequired, challengeId, emailMasked, expiresInSeconds, resendCooldownSeconds }
+  forgotPassword: async ({ email }) => {
+    const body = await apiClient.post('/auth/forgot-password', { email });
+    return body.data;
+  },
+
+  // POST /api/auth/reset-password -> returns { reset: true, emailMasked }
+  resetPassword: async ({ challengeId, code, newPassword }) => {
+    const body = await apiClient.post('/auth/reset-password', { challengeId, code, newPassword });
+    return body.data;
+  },
+
   // Logout — no backend endpoint needed, just clear state
   logout: async () => {
     return { success: true };

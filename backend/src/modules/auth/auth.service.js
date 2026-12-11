@@ -111,6 +111,83 @@ async function createAndSendOtpChallenge(user, purpose) {
   };
 }
 
+async function verifyAndConsumeChallenge({ challengeId, code, allowedPurposes }) {
+  const challenge = await authRepository.findOtpChallengeById(challengeId);
+
+  if (!challenge) {
+    throw new AppError('Invalid verification challenge. Please try again.', 401, 'OTP_CHALLENGE_NOT_FOUND');
+  }
+
+  if (Array.isArray(allowedPurposes) && !allowedPurposes.includes(challenge.purpose)) {
+    throw new AppError('This verification code cannot be used for this action.', 400, 'OTP_INVALID_PURPOSE');
+  }
+
+  if (challenge.usedAt) {
+    throw new AppError(
+      'This verification code has already been used or replaced. Please request a new code.',
+      401,
+      'OTP_ALREADY_USED'
+    );
+  }
+
+  if (new Date(challenge.expiresAt) <= new Date()) {
+    throw new AppError(
+      'This verification code has expired. Please request a new code.',
+      401,
+      'OTP_EXPIRED'
+    );
+  }
+
+  if (challenge.attempts >= challenge.maxAttempts) {
+    throw new AppError(
+      'Too many incorrect verification attempts. Please request a new code or try again.',
+      429,
+      'OTP_MAX_ATTEMPTS'
+    );
+  }
+
+  if (!challenge.user || !challenge.user.isActive) {
+    throw AppError.unauthorized('This account has been suspended. Please contact support.');
+  }
+
+  const candidateDigest = computeOtpDigest(challenge.id, code);
+  const isValid = digestsMatch(challenge.codeDigest, candidateDigest);
+
+  if (!isValid) {
+    await authRepository.incrementOtpAttempts(challenge.id, challenge.maxAttempts);
+    const nextAttempts = challenge.attempts + 1;
+    const remaining = Math.max(0, challenge.maxAttempts - nextAttempts);
+
+    if (remaining === 0) {
+      throw new AppError(
+        'Maximum verification attempts reached. Please start again to get a new code.',
+        429,
+        'OTP_MAX_ATTEMPTS',
+        { attemptsRemaining: 0 }
+      );
+    }
+
+    throw new AppError(
+      `Incorrect verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
+      401,
+      'OTP_INVALID',
+      { attemptsRemaining: remaining }
+    );
+  }
+
+  // Consume challenge atomically so it can never be used twice
+  const consumedCount = await authRepository.consumeOtpChallenge(challenge.id, challenge.maxAttempts);
+  if (consumedCount !== 1) {
+    throw new AppError(
+      'This verification code has already been used or expired. Please request a new code.',
+      401,
+      'OTP_ALREADY_USED'
+    );
+  }
+
+  return challenge;
+}
+
 const authService = {
   /**
    * Register a new customer and initiate Email OTP verification.
@@ -167,74 +244,11 @@ const authService = {
    * and issue the authenticated JWT + safe user object.
    */
   async verifyOtp({ challengeId, code }) {
-    const challenge = await authRepository.findOtpChallengeById(challengeId);
-
-    if (!challenge) {
-      throw new AppError('Invalid verification challenge. Please sign in again.', 401, 'OTP_CHALLENGE_NOT_FOUND');
-    }
-
-    if (challenge.usedAt) {
-      throw new AppError(
-        'This verification code has already been used or replaced. Please request a new code.',
-        401,
-        'OTP_ALREADY_USED'
-      );
-    }
-
-    if (new Date(challenge.expiresAt) <= new Date()) {
-      throw new AppError(
-        'This verification code has expired. Please request a new code.',
-        401,
-        'OTP_EXPIRED'
-      );
-    }
-
-    if (challenge.attempts >= challenge.maxAttempts) {
-      throw new AppError(
-        'Too many incorrect verification attempts. Please request a new code or sign in again.',
-        429,
-        'OTP_MAX_ATTEMPTS'
-      );
-    }
-
-    if (!challenge.user || !challenge.user.isActive) {
-      throw AppError.unauthorized('This account has been suspended. Please contact support.');
-    }
-
-    const candidateDigest = computeOtpDigest(challenge.id, code);
-    const isValid = digestsMatch(challenge.codeDigest, candidateDigest);
-
-    if (!isValid) {
-      await authRepository.incrementOtpAttempts(challenge.id, challenge.maxAttempts);
-      const nextAttempts = challenge.attempts + 1;
-      const remaining = Math.max(0, challenge.maxAttempts - nextAttempts);
-
-      if (remaining === 0) {
-        throw new AppError(
-          'Maximum verification attempts reached. Please sign in again to get a new code.',
-          429,
-          'OTP_MAX_ATTEMPTS',
-          { attemptsRemaining: 0 }
-        );
-      }
-
-      throw new AppError(
-        `Incorrect verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`,
-        401,
-        'OTP_INVALID',
-        { attemptsRemaining: remaining }
-      );
-    }
-
-    // Consume challenge atomically so it can never authenticate twice
-    const consumedCount = await authRepository.consumeOtpChallenge(challenge.id, challenge.maxAttempts);
-    if (consumedCount !== 1) {
-      throw new AppError(
-        'This verification code has already been used or expired. Please request a new code.',
-        401,
-        'OTP_ALREADY_USED'
-      );
-    }
+    const challenge = await verifyAndConsumeChallenge({
+      challengeId,
+      code,
+      allowedPurposes: ['LOGIN', 'REGISTER'],
+    });
 
     let finalUser = challenge.user;
     if (!finalUser.isEmailVerified) {
@@ -258,6 +272,48 @@ const authService = {
     return {
       user: safeUser(finalUser),
       token,
+    };
+  },
+
+  /**
+   * Step 1 of Forgot Password: verify account exists and send a 6-digit PASSWORD_RESET Email OTP.
+   */
+  async forgotPassword({ email }) {
+    const user = await authRepository.findByEmailWithHash(email);
+
+    if (!user) {
+      throw new AppError('No account found with this email address.', 404, 'USER_NOT_FOUND');
+    }
+
+    if (!user.isActive) {
+      throw AppError.unauthorized('This account has been suspended. Please contact support.');
+    }
+
+    const challenge = await createAndSendOtpChallenge(user, 'PASSWORD_RESET');
+
+    logger.info('Password reset OTP challenge created', { userId: user.id });
+
+    return challenge;
+  },
+
+  /**
+   * Step 2 of Forgot Password: verify the PASSWORD_RESET OTP atomically and update password.
+   */
+  async resetPassword({ challengeId, code, newPassword }) {
+    const challenge = await verifyAndConsumeChallenge({
+      challengeId,
+      code,
+      allowedPurposes: ['PASSWORD_RESET'],
+    });
+
+    const passwordHash = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
+    const updatedUser = await authRepository.updatePassword(challenge.userId, passwordHash);
+
+    logger.info('Password reset completed via Email OTP', { userId: challenge.userId });
+
+    return {
+      reset: true,
+      emailMasked: maskEmail(updatedUser.email),
     };
   },
 

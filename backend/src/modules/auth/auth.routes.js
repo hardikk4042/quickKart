@@ -25,6 +25,8 @@ const {
   loginSchema,
   verifyOtpSchema,
   resendOtpSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } = require('./auth.validation');
 
 const router = Router();
@@ -44,10 +46,12 @@ const otpVerifyLimiter = createRateLimiter({
 });
 
 // ── Public ───────────────────────────────────────────────────
-router.post('/register',   challengeLimiter, validate(registerSchema),  authController.register);
-router.post('/login',      challengeLimiter, validate(loginSchema),     authController.login);
-router.post('/verify-otp', otpVerifyLimiter, validate(verifyOtpSchema), authController.verifyOtp);
-router.post('/resend-otp', otpVerifyLimiter, validate(resendOtpSchema), authController.resendOtp);
+router.post('/register',        challengeLimiter, validate(registerSchema),       authController.register);
+router.post('/login',           challengeLimiter, validate(loginSchema),          authController.login);
+router.post('/verify-otp',      otpVerifyLimiter, validate(verifyOtpSchema),      authController.verifyOtp);
+router.post('/resend-otp',      otpVerifyLimiter, validate(resendOtpSchema),      authController.resendOtp);
+router.post('/forgot-password', challengeLimiter, validate(forgotPasswordSchema), authController.forgotPassword);
+router.post('/reset-password',  otpVerifyLimiter, validate(resetPasswordSchema),  authController.resetPassword);
 
 // ── Protected ────────────────────────────────────────────────
 router.get('/me', authenticate, authController.me);
