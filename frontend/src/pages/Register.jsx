@@ -4,6 +4,28 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Zap, Mail, Lock, User, Phone, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@hooks/useAuth';
 
+function RegisterField({ id, label, icon: Icon, type = 'text', field, value, onChange, placeholder, error, extra }) {
+  return (
+    <div>
+      <label htmlFor={id} className="text-xs font-semibold text-dark-700 mb-1.5 block">{label}</label>
+      <div className="relative">
+        <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 text-dark-300" size={16} />
+        <input
+          id={id}
+          type={type}
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(field, e.target.value)}
+          className={`input pl-10 ${extra ? 'pr-10' : ''} ${error ? 'border-error focus:border-error focus:ring-error/20' : ''}`}
+          autoComplete={field}
+        />
+        {extra}
+      </div>
+      {error && <p className="text-xs text-error mt-1">{error}</p>}
+    </div>
+  );
+}
+
 export default function Register() {
   const { register, verifyOtp, resendOtp, isLoggedIn } = useAuth();
   const navigate = useNavigate();
@@ -127,21 +149,7 @@ export default function Register() {
     }
   };
 
-  const Field = ({ id, label, icon: Icon, type = 'text', field, placeholder, error, extra }) => (
-    <div>
-      <label htmlFor={id} className="text-xs font-semibold text-dark-700 mb-1.5 block">{label}</label>
-      <div className="relative">
-        <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 text-dark-300" size={16} />
-        <input id={id} type={type} value={form[field]} placeholder={placeholder}
-          onChange={e => setForm({ ...form, [field]: e.target.value })}
-          className={`input pl-10 ${extra ? 'pr-10' : ''} ${error ? 'border-error focus:border-error focus:ring-error/20' : ''}`}
-          autoComplete={field}
-        />
-        {extra}
-      </div>
-      {error && <p className="text-xs text-error mt-1">{error}</p>}
-    </div>
-  );
+  const updateField = (field, val) => setForm((prev) => ({ ...prev, [field]: val }));
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-dark-50 px-4 py-8">
@@ -174,9 +182,9 @@ export default function Register() {
               )}
 
               <div className="space-y-4 mb-6">
-                <Field id="reg-name"    label="Full Name"     icon={User}  field="name"    placeholder="Hardik" error={errors.name} />
-                <Field id="reg-email"   label="Email"         icon={Mail}  field="email"   type="email" placeholder="you@example.com" error={errors.email} />
-                <Field id="reg-phone"   label="Phone Number (Optional)" icon={Phone} field="phone" type="tel" placeholder="9876543210" error={errors.phone} />
+                <RegisterField id="reg-name" label="Full Name" icon={User} field="name" value={form.name} onChange={updateField} placeholder="Hardik" error={errors.name} />
+                <RegisterField id="reg-email" label="Email" icon={Mail} field="email" type="email" value={form.email} onChange={updateField} placeholder="you@example.com" error={errors.email} />
+                <RegisterField id="reg-phone" label="Phone Number (Optional)" icon={Phone} field="phone" type="tel" value={form.phone} onChange={updateField} placeholder="9876543210" error={errors.phone} />
                 <div>
                   <label htmlFor="reg-pass" className="text-xs font-semibold text-dark-700 mb-1.5 block">Password</label>
                   <div className="relative">
